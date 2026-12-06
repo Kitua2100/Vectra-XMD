@@ -59,3 +59,26 @@ directories private.
 ```sh
 node --test tests/*.test.js
 ```
+
+## Host a shareable pairing page
+
+The hosted pairing flow is opt-in. It creates an isolated session for each
+successful link and keeps its credentials on your server. Users enter their
+phone number at the pairing URL, confirm the code in WhatsApp, and can test
+their bot with `!ping` in their WhatsApp self-chat. The hosted runtime
+currently supports `!ping` and `!help`.
+
+Set `VECTRA_HOSTED_PAIRING=1` on the management process and run it as a
+persistent service. Use [the pairing-only Nginx example](deployment/nginx-pairing.conf.example)
+with your pairing hostname and TLS certificate. Share the resulting
+`https://YOUR_PAIRING_HOST/pair/` URL. The public-facing site serves only
+the pairing page and its endpoints. The dashboard and management API stay on
+loopback. Run a real-account pairing test before sharing the URL.
+
+Unfinished pairing slots expire automatically. Hosted sessions reconnect
+from private credentials on service restart and count toward
+`VECTRA_MAX_SESSIONS` (default 3). To retire a hosted session, unlink the
+linked device in WhatsApp, stop the service, and use the trusted admin CLI to
+revoke the session. Hosted session IDs appear in
+`node src/app/manageSessions.js list`. Keep the `private/` and `auth/`
+directories restricted.

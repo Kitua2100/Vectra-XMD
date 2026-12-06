@@ -1,4 +1,6 @@
 import path from 'node:path';
+import { HostedPairing } from './HostedPairing.js';
+import { attachHostedCommands } from '../plugins/attachHostedCommands.js';
 import AuditLog from '../core/AuditLog.js';
 import SessionManager from '../core/SessionManager.js';
 import OwnershipStore from '../core/OwnershipStore.js';
@@ -13,7 +15,7 @@ import { createManagementApi, listenLocal } from '../api/createManagementApi.js'
 /** Local-only application composition. No auto-connect, public bind, or user provisioning. */
 export async function createMultiUserApp({
   privateDir = path.resolve('private'), authDir = path.resolve('auth'),
-  socketFactory, maxSessions = 3, enableReconnection = true
+  socketFactory, maxSessions = 3, enableReconnection = true, enableHostedPairing = false
 } = {}) {
   const ownershipStore = await new OwnershipStore({
     filePath: path.join(privateDir, 'session-owners.json')
@@ -32,13 +34,22 @@ export async function createMultiUserApp({
   const connectionManager = new WhatsAppConnectionManager({ sessionManager, socketFactory: createSocket });
   const pairingManager = new PairingManager({ sessionManager });
   const reconnectionSupervisor = enableReconnection ? new ReconnectionSupervisor({
-    connectionManager, onSocket: (id, socket) => accessController.trackQR(id, socket)
+    connectionManager,
+    onSocket(id, socket) {
+      accessController.trackQR(id, socket);
+      if (enableHostedPairing && id.startsWith('hosted_') && ownershipStore.getOwner(id) === id) {
+        attachHostedCommands(accessController, id, socket);
+      }
+    }
   }) : null;
   const accessController = await SessionAccessController.fromOwnershipStore({
     ownershipStore, sessionManager, connectionManager, pairingManager, reconnectionSupervisor
   });
   const auditLog = new AuditLog({ filePath: path.join(privateDir, 'audit.jsonl') });
-  const api = createManagementApi({ authStore: userAuthStore, accessController, auditLog });
+  if (enableHostedPairing && !reconnectionSupervisor) throw new Error('Hosted pairing requires reconnection');
+  const hostedPairing = enableHostedPairing ? new HostedPairing({ access: accessController, authDir }) : null;
+  await hostedPairing?.restore();
+  const api = createManagementApi({ authStore: userAuthStore, accessController, auditLog, hostedPairing });
   let listening = false;
   return {
     ownershipStore, userAuthStore, sessionManager, connectionManager,
@@ -50,6 +61,7 @@ export async function createMultiUserApp({
       return address;
     },
     async shutdown() {
+      hostedPairing?.stop();
       // Shut down sockets before closing HTTP. No credentials are deleted.
       if (reconnectionSupervisor) await reconnectionSupervisor.shutdown();
       await connectionManager.shutdown();

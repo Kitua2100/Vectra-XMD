@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 const dashboardDir = new URL('../dashboard/', import.meta.url);
 
 /** Local-only management API. No registration or ownership provisioning routes. */
-export function createManagementApi({ authStore, accessController, now = () => Date.now(), maxBodyBytes = 2048, auditLog } = {}) {
+export function createManagementApi({ authStore, accessController, now = () => Date.now(), maxBodyBytes = 2048, auditLog, hostedPairing } = {}) {
   if (!authStore?.authenticate || !authStore?.login || !accessController?.authorize) {
     throw new Error('Authentication store and access controller required');
   }
@@ -41,6 +41,37 @@ export function createManagementApi({ authStore, accessController, now = () => D
         }
       }
       if (req.method === 'OPTIONS') return send(res, 405, { error: 'Method not allowed' });
+      if (hostedPairing && path === '/pair/api/start' && req.method === 'POST') {
+        if (!req.headers.origin || !/^application\/json(?:;|$)/i.test(req.headers['content-type'] ?? '')) {
+          return send(res, 403, { error: 'Open the pairing page to request a code.' });
+        }
+        const body = await readBody(req);
+        try {
+          return send(res, 200, await hostedPairing.start(body?.phoneNumber));
+        } catch (error) {
+          if ([400, 429, 503].includes(error.status)) return send(res, error.status, { error: error.message });
+          throw error;
+        }
+      }
+      if (hostedPairing && path === '/pair/api/status' && req.method === 'GET') {
+        const ticket = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization || '')?.[1];
+        if (!ticket) return send(res, 401, { error: 'Pairing request required.' });
+        return send(res, 200, { status: hostedPairing.status(ticket) });
+      }
+      if (hostedPairing && req.method === 'GET' && ['/pair', '/pair/', '/pair/app.js', '/pair/style.css'].includes(path)) {
+        const file = path.endsWith('.js') ? 'pair.js' : path.endsWith('.css') ? 'pair.css' : 'pair.html';
+        const content = await readFile(new URL(file, dashboardDir));
+        const type = file.endsWith('.js') ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : 'text/html';
+        res.writeHead(200, {
+          'content-type': type + '; charset=utf-8',
+          'cache-control': 'no-store',
+          'x-content-type-options': 'nosniff',
+          'referrer-policy': 'no-referrer',
+          'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+          'x-frame-options': 'DENY'
+        });
+        return res.end(content);
+      }
       if (req.method === 'GET' && (path === '/dashboard' || path === '/dashboard/' || path === '/dashboard/app.js' || path === '/dashboard/style.css')) {
         const file = path.endsWith('app.js') ? 'app.js' : path.endsWith('style.css') ? 'style.css' : 'index.html';
         const content = await readFile(new URL(file, dashboardDir));
