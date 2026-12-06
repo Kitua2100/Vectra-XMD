@@ -113,7 +113,7 @@ export function createManagementApi({ authStore, accessController, now = () => D
       }
       return send(res, 405, { error: 'Method not allowed' });
     } catch (error) {
-      if (error.status === 413 || error.status === 400) return send(res, error.status, { error: error.message });
+      if (error.status === 413 || error.status === 400 || error.status === 409) return send(res, error.status, { error: error.message });
       // Never leak internal stack traces or WhatsApp credentials to clients.
       return send(res, 500, { error: 'Operation failed' });
     }

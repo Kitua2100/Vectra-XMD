@@ -111,6 +111,18 @@ export class SessionAccessController {
     this.authorize(principalId, sessionId);
     const socket = this.connections.getSocket(sessionId);
     if (!socket) throw new Error('Session is not connecting');
+    // Baileys can return a socket before WhatsApp is ready for companion registration.
+    if (!socket.authState?.creds?.registered && !this.qr.has(sessionId) &&
+        typeof socket.waitForConnectionUpdate === 'function') {
+      try {
+        await socket.waitForConnectionUpdate(async update => Boolean(update.qr), 10_000);
+      } catch {
+        throw Object.assign(new Error('WhatsApp is not ready to pair. Wait a moment and try again.'), { status: 409 });
+      }
+      if (this.connections.getSocket(sessionId) !== socket) {
+        throw Object.assign(new Error('WhatsApp connection changed. Try linking again.'), { status: 409 });
+      }
+    }
     return this.pairing.requestPairingCode(sessionId, phoneNumber, socket);
   }
 
