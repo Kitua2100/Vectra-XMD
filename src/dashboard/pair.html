@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pair WhatsApp · Vectra-XMD</title>
+  <link rel="stylesheet" href="/pair/style.css">
+  <script type="module" src="/pair/app.js"></script>
+</head>
+<body>
+  <main>
+    <p class="brand">Vectra-XMD</p>
+    <h1>Pair WhatsApp</h1>
+    <form id="pair">
+      <label for="phone">WhatsApp number with country code</label>
+      <input id="phone" type="tel" autocomplete="tel" maxlength="24" placeholder="+254 712 345 678" required>
+      <button type="submit">Get pairing code</button>
+    </form>
+    <section id="instructions" hidden>
+      <p>Your pairing code</p>
+      <output id="code"></output>
+      <p>In WhatsApp, open <strong>Linked devices → Link a device → Link with phone number instead</strong> and enter this code. Keep this page open while WhatsApp connects.</p>
+    </section>
+    <p id="status" role="status"></p>
+  </main>
+</body>
+</html>

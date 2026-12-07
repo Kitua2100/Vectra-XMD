@@ -1,0 +1,32 @@
+node_modules/
+.env
+.env.*
+!.env.example
+session/
+sessions/
+auth_info/
+*.log
+logs/
+tmp/
+temp/
+
+package.json.backup
+
+# WhatsApp authentication credentials
+/auth/
+
+index.js.backup
+
+# WhatsApp authentication and pairing data
+/session/
+/auth/
+
+/session/
+/auth/
+
+# Private multi-user ownership registry
+/private/
+
+# Local test editing artifacts
+*.test.jj
+*.test.js.bak

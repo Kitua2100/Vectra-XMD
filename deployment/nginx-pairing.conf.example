@@ -1,0 +1,29 @@
+# Place limit_req_zone and limit_conn_zone inside nginx's http context.
+limit_req_zone $binary_remote_addr zone=vectra_pair_requests:1m rate=3r/m;
+limit_conn_zone $binary_remote_addr zone=vectra_pair_connections:1m;
+
+server {
+  listen 443 ssl;
+  server_name pair.example.com;
+  ssl_certificate /etc/letsencrypt/live/pair.example.com/fullchain.pem;
+  ssl_certificate_key /etc/letsencrypt/live/pair.example.com/privkey.pem;
+
+  client_max_body_size 2k;
+  proxy_set_header Host $host;
+  proxy_read_timeout 25s;
+  limit_req_status 429;
+
+  location = / { return 302 /pair/; }
+
+  location = /pair/api/start {
+    limit_req zone=vectra_pair_requests burst=2 nodelay;
+    limit_conn vectra_pair_connections 1;
+    proxy_pass http://127.0.0.1:8787;
+  }
+
+  location ~ ^/pair/(?:app[.]js|style[.]css|api/status)?$ {
+    proxy_pass http://127.0.0.1:8787;
+  }
+
+  location / { return 404; }
+}
