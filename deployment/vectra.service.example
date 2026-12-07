@@ -9,6 +9,7 @@ Group=vectra
 WorkingDirectory=/opt/vectra-xmd
 Environment=NODE_ENV=production
 Environment=VECTRA_MAX_SESSIONS=3
+Environment=VECTRA_HOSTED_PAIRING=1
 ExecStart=/usr/bin/node src/app/runProductionLocal.js
 Restart=on-failure
 RestartSec=10
