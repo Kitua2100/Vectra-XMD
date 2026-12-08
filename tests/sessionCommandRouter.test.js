@@ -39,3 +39,10 @@ test('rejects unsafe command identifiers and oversized messages',async()=>{
  assert.throws(()=>r.register('../bad',()=>{}));
  assert.equal(await r.dispatch({principal:'alice',sessionId:'alice',text:'!ping too long',reply:()=>{}}),false);
 });
+
+test('alive reports process uptime without shared owner configuration', async () => {
+ const r=registerBuiltins(new SessionCommandRouter({authorize})); let out='';
+ assert.equal(await r.dispatch({principal:'alice',sessionId:'alice',text:'!alive',reply:x=>{out=x}}),true);
+ assert.match(out,/Vectra-XMD is online/);
+ assert.match(out,/Uptime: \\d+d \\d+h \\d+m \\d+s/);
+});
