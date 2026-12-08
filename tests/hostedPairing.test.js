@@ -40,7 +40,17 @@ test('hosted pairing isolates status and starts the linked session command route
       headers: { 'content-type': 'application/json', ...headers },
       body: JSON.stringify({ phoneNumber: '+254 712 345 678' })
     });
-    assert.equal((await fetch(origin + '/pair/')).status, 200);
+    const pageResponse = await fetch(origin + '/pair/');
+    assert.equal(pageResponse.status, 200);
+    const page = await pageResponse.text();
+    assert.ok(page.includes('src="/pair/app.js"'));
+    const scriptResponse = await fetch(origin + '/pair/app.js');
+    assert.equal(scriptResponse.status, 200);
+    assert.ok(scriptResponse.headers.get('content-type').includes('javascript'));
+    assert.ok((await scriptResponse.text()).includes('/pair/api/start'));
+    const styleResponse = await fetch(origin + '/pair/style.css');
+    assert.equal(styleResponse.status, 200);
+    assert.ok(styleResponse.headers.get('content-type').includes('text/css'));
     assert.equal((await post({ origin: 'https://wrong.example' })).status, 403);
     assert.equal((await post({})).status, 403);
     const response = await post({ origin });
