@@ -39,12 +39,15 @@ export async function createMultiUserApp({
   const connectionManager = new WhatsAppConnectionManager({ sessionManager, socketFactory: createSocket });
   const pairingManager = new PairingManager({ sessionManager });
   let accessController;
+  const hostedCommandCleanups = new Map();
   const reconnectionSupervisor = enableReconnection ? new ReconnectionSupervisor({
     connectionManager,
     onSocket(id, socket) {
       accessController.trackQR(id, socket);
       if (enableHostedPairing && id.startsWith('hosted_') && ownershipStore.getOwner(id) === id) {
-        attachHostedCommands(accessController, id, socket, settingsStore);
+        hostedCommandCleanups.get(id)?.();
+        const cleanup = attachHostedCommands(accessController, id, socket, settingsStore);
+        hostedCommandCleanups.set(id, cleanup);
       }
     }
   }) : null;
@@ -71,6 +74,8 @@ export async function createMultiUserApp({
     },
     async shutdown() {
       hostedPairing?.stop();
+      for (const cleanup of hostedCommandCleanups.values()) cleanup();
+      hostedCommandCleanups.clear();
       if (reconnectionSupervisor) await reconnectionSupervisor.shutdown();
       await connectionManager.shutdown();
       if (api.listening) {
