@@ -1,5 +1,5 @@
 import axios from "axios";
-import yts from "yt-search";
+import { searchYouTube } from '../src/services/youtubeSearch.js';
 import config from '../config.cjs';
 
 const song = async (m, gss) => {
@@ -16,7 +16,7 @@ const song = async (m, gss) => {
     m.reply("*🎥 Searching for the video...*");
 
     try {
-      const searchResults = await yts(searchQuery);
+      const searchResults = await searchYouTube(searchQuery);
       if (!searchResults.videos || searchResults.videos.length === 0) {
         return m.reply(`❌ No results found for "${searchQuery}".`);
       }
