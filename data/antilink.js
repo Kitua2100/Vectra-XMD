@@ -1,8 +1,20 @@
 import { serialize } from '../lib/Serializer.js';
 
-const antilinkSettings = {}; // In-memory database to store antilink settings for each chat
+// Each WhatsApp socket owns an independent settings map. A group setting on one
+// paired account must never affect the same group seen by another account.
+const antilinkSettingsBySocket = new WeakMap();
+
+function settingsFor(sock) {
+    let settings = antilinkSettingsBySocket.get(sock);
+    if (!settings) {
+        settings = new Map();
+        antilinkSettingsBySocket.set(sock, settings);
+    }
+    return settings;
+}
 
 export const handleAntilink = async (m, sock, logger, isBotAdmins, isAdmins, isCreator) => {
+    const antilinkSettings = settingsFor(sock);
     const PREFIX = /^[\\/!#.]/;
     const isCOMMAND = (body) => PREFIX.test(body);
     const prefixMatch = isCOMMAND(m.body) ? m.body.match(PREFIX) : null;
@@ -25,7 +37,7 @@ export const handleAntilink = async (m, sock, logger, isBotAdmins, isAdmins, isC
 
         if (action === 'on') {
             if (isAdmins) {
-                antilinkSettings[m.from] = true;
+                antilinkSettings.set(m.from, true);
                 await sock.sendMessage(m.from, { text: 'Antilink feature has been enabled for this chat.' }, { quoted: m });
             } else {
                 await sock.sendMessage(m.from, { text: 'Only admins can enable the antilink feature.' }, { quoted: m });
@@ -35,7 +47,7 @@ export const handleAntilink = async (m, sock, logger, isBotAdmins, isAdmins, isC
 
         if (action === 'off') {
             if (isAdmins) {
-                antilinkSettings[m.from] = false;
+                antilinkSettings.set(m.from, false);
                 await sock.sendMessage(m.from, { text: 'Antilink feature has been disabled for this chat.' }, { quoted: m });
             } else {
                 await sock.sendMessage(m.from, { text: 'Only admins can disable the antilink feature.' }, { quoted: m });
@@ -47,7 +59,7 @@ export const handleAntilink = async (m, sock, logger, isBotAdmins, isAdmins, isC
         return;
     }
 
-    if (antilinkSettings[m.from]) {
+    if (antilinkSettings.get(m.from) === true) {
         if (m.body.match(/(chat.whatsapp.com\/)/gi)) {
             if (!isBotAdmins) {
                 await sock.sendMessage(m.from, { text: `The bot needs to be an admin to remove links.` });
