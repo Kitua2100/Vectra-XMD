@@ -26,6 +26,7 @@ const defaults = {
   GEMINI_KEY: process.env.GEMINI_KEY || "",
   WELCOME: process.env.WELCOME !== undefined ? process.env.WELCOME === 'true' : false,
   AUTO_STICKER: process.env.AUTO_STICKER !== undefined ? process.env.AUTO_STICKER === 'true' : false,
+  HOSTED_SESSION: false,
   ADMIN_LOG_GROUP: process.env.ADMIN_LOG_GROUP || "",
   NOTIFY_ADMIN_CHANGES: process.env.NOTIFY_ADMIN_CHANGES !== undefined ? process.env.NOTIFY_ADMIN_CHANGES === 'true' : true,
   SEND_RULES_DM: process.env.SEND_RULES_DM !== undefined ? process.env.SEND_RULES_DM === 'true' : false,
