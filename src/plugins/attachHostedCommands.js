@@ -1,26 +1,44 @@
+import config from '../../config.cjs';
 import SessionCommandRouter from './SessionCommandRouter.js';
 import { registerBuiltins } from './registerBuiltins.js';
 
+function extractText(message) {
+  return message?.conversation
+    ?? message?.extendedTextMessage?.text
+    ?? message?.imageMessage?.caption
+    ?? message?.videoMessage?.caption
+    ?? message?.documentMessage?.caption
+    ?? message?.buttonsResponseMessage?.selectedButtonId
+    ?? message?.listResponseMessage?.singleSelectReply?.selectedRowId
+    ?? '';
+}
+
 export function attachHostedCommands(access, sessionId, socket) {
   const router = registerBuiltins(new SessionCommandRouter({
-    authorize: (principal, id) => access.authorize(principal, id)
+    authorize: (principal, id) => access.authorize(principal, id),
+    prefix: config.PREFIX || '.'
   }));
-  socket.ev.on('messages.upsert', async ({ type, messages }) => {
+
+  socket.ev.on('messages.upsert', async ({ type, messages = [] }) => {
     if (type !== 'notify') return;
-    for (const { key, message } of messages) {
-      const jid = key.remoteJid;
-      if (!key.fromMe || !jid || !/@(?:s\.whatsapp\.net|lid|g\.us)$/.test(jid)) continue;
-      const text = message?.conversation ?? message?.extendedTextMessage?.text;
+    for (const item of messages) {
+      const key = item?.key;
+      const jid = key?.remoteJid;
+      if (!key || key.fromMe || !jid || !/@(?:s\\.whatsapp\\.net|lid|g\\.us)$/.test(jid)) continue;
+      const text = extractText(item.message);
+      if (typeof text !== 'string' || !text.trim().startsWith(config.PREFIX || '.')) continue;
       try {
         await router.dispatch({
           principal: sessionId,
           sessionId,
           text,
-          reply: response => socket.sendMessage(jid, { text: response })
+          reply: response => socket.sendMessage(jid, { text: response }, { quoted: item })
         });
-      } catch {
-        console.error('Hosted command failed');
+      } catch (error) {
+        // Do not log message bodies, pairing data, or user content.
+        console.error('Hosted command failed:', error?.message || 'unknown error');
       }
     }
   });
+  return router;
 }
