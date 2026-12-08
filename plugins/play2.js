@@ -1,5 +1,5 @@
 import axios from "axios";
-import yts from "yt-search";
+import { searchYouTube } from '../src/services/youtubeSearch.js';
 import config from '../config.cjs';
 
 const play2 = async (m, gss) => {
@@ -20,7 +20,7 @@ const play2 = async (m, gss) => {
         videoUrl = args;
       } else {
         // Search YouTube if input is text
-        const searchResults = await yts(args);
+        const searchResults = await searchYouTube(args);
         if (!searchResults.videos.length) return m.reply("❌ No results found");
         videoUrl = searchResults.videos[0].url;
       }
