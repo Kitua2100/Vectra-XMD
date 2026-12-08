@@ -1,12 +1,13 @@
 import { DisconnectReason } from "@whiskeysockets/baileys";
 
 export class WhatsAppConnectionManager {
-  constructor({ sessionManager, socketFactory }) {
+  constructor({ sessionManager, socketFactory, logger = console }) {
     if (!sessionManager || typeof socketFactory !== "function") {
       throw new Error("Session manager and socket factory are required");
     }
     this.sessionManager = sessionManager;
     this.socketFactory = socketFactory;
+    this.logger = logger;
     this.connections = new Map();
     this.pending = new Map();
     this.listeners = new Map();
@@ -42,7 +43,20 @@ export class WhatsAppConnectionManager {
         if (update.connection === "open") {
           this.sessionManager.updateStatus(sessionId, "connected");
         } else if (update.connection === "close") {
-          const code = update.lastDisconnect?.error?.output?.statusCode;
+          const disconnectError = update.lastDisconnect?.error;
+          const output = disconnectError?.output;
+          const details = disconnectError?.data ?? output?.payload ?? {};
+          // Log protocol close metadata, but never credentials, message contents, or auth state.
+          this.logger.warn?.("WhatsApp connection closed", {
+            statusCode: output?.statusCode ?? disconnectError?.statusCode ?? null,
+            message: typeof disconnectError?.message === "string"
+              ? disconnectError.message.slice(0, 160)
+              : null,
+            reason: typeof details?.reason === "string" ? details.reason.slice(0, 64) : null,
+            location: typeof details?.location === "string" ? details.location.slice(0, 32) : null,
+            tag: typeof details?.tag === "string" ? details.tag.slice(0, 64) : null
+          });
+          const code = output?.statusCode ?? disconnectError?.statusCode;
           this.detach(sessionId, socket);
           this.connections.delete(sessionId);
           this.sessionManager.updateStatus(

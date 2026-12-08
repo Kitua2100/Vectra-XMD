@@ -116,3 +116,36 @@ test("invalid socket reports error", async () => {
   await assert.rejects(connectionManager.connect("user1"), /Invalid socket/);
   assert.equal(connectionManager.getStatus("user1"), "error");
 });
+
+test("logs safe WhatsApp disconnect metadata without exposing session data", async () => {
+  const sessionManager = new SessionManager();
+  sessionManager.createSession("user1");
+  const warnings = [];
+  const socket = { ev: new EventEmitter(), async end() {} };
+  const connectionManager = new WhatsAppConnectionManager({
+    sessionManager,
+    socketFactory: async () => socket,
+    logger: { warn: (message, details) => warnings.push({ message, details }) }
+  });
+  await connectionManager.connect("user1");
+  socket.ev.emit("connection.update", {
+    connection: "close",
+    lastDisconnect: {
+      error: Object.assign(new Error("Connection Failure"), {
+        output: { statusCode: 405 },
+        data: { reason: "405", location: "rva", tag: "stream:error" }
+      })
+    }
+  });
+  assert.equal(warnings.length, 1);
+  assert.deepEqual(warnings[0], {
+    message: "WhatsApp connection closed",
+    details: {
+      statusCode: 405,
+      message: "Connection Failure",
+      reason: "405",
+      location: "rva",
+      tag: "stream:error"
+    }
+  });
+});
