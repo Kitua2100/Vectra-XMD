@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { HostedPairing } from './HostedPairing.js';
 import { attachHostedCommands } from '../plugins/attachHostedCommands.js';
+import { SqliteSettingsStore } from '../storage/SqliteSettingsStore.js';
 import AuditLog from '../core/AuditLog.js';
 import SessionManager from '../core/SessionManager.js';
 import OwnershipStore from '../core/OwnershipStore.js';
@@ -23,8 +24,12 @@ export async function createMultiUserApp({
   const userAuthStore = await new UserAuthStore({
     filePath: path.join(privateDir, 'users.json')
   }).load();
+  const settingsStore = new SqliteSettingsStore({
+    filePath: path.join(privateDir, 'settings.sqlite')
+  });
   const owned = ownershipStore.list();
   if (owned.length > maxSessions) {
+    settingsStore.close();
     throw new Error('Persisted session count exceeds configured session limit');
   }
   const sessionManager = new SessionManager({ maxSessions });
@@ -33,26 +38,30 @@ export async function createMultiUserApp({
   }).asFactory();
   const connectionManager = new WhatsAppConnectionManager({ sessionManager, socketFactory: createSocket });
   const pairingManager = new PairingManager({ sessionManager });
+  let accessController;
   const reconnectionSupervisor = enableReconnection ? new ReconnectionSupervisor({
     connectionManager,
     onSocket(id, socket) {
       accessController.trackQR(id, socket);
       if (enableHostedPairing && id.startsWith('hosted_') && ownershipStore.getOwner(id) === id) {
-        attachHostedCommands(accessController, id, socket);
+        attachHostedCommands(accessController, id, socket, settingsStore);
       }
     }
   }) : null;
-  const accessController = await SessionAccessController.fromOwnershipStore({
+  accessController = await SessionAccessController.fromOwnershipStore({
     ownershipStore, sessionManager, connectionManager, pairingManager, reconnectionSupervisor
   });
   const auditLog = new AuditLog({ filePath: path.join(privateDir, 'audit.jsonl') });
-  if (enableHostedPairing && !reconnectionSupervisor) throw new Error('Hosted pairing requires reconnection');
+  if (enableHostedPairing && !reconnectionSupervisor) {
+    settingsStore.close();
+    throw new Error('Hosted pairing requires reconnection');
+  }
   const hostedPairing = enableHostedPairing ? new HostedPairing({ access: accessController, authDir }) : null;
   await hostedPairing?.restore();
   const api = createManagementApi({ authStore: userAuthStore, accessController, auditLog, hostedPairing });
   let listening = false;
   return {
-    ownershipStore, userAuthStore, sessionManager, connectionManager,
+    ownershipStore, userAuthStore, settingsStore, sessionManager, connectionManager,
     pairingManager, accessController, reconnectionSupervisor, auditLog, api,
     async listen(options) {
       if (listening) throw new Error('Management API already listening');
@@ -62,12 +71,12 @@ export async function createMultiUserApp({
     },
     async shutdown() {
       hostedPairing?.stop();
-      // Shut down sockets before closing HTTP. No credentials are deleted.
       if (reconnectionSupervisor) await reconnectionSupervisor.shutdown();
       await connectionManager.shutdown();
       if (api.listening) {
         await new Promise((resolve, reject) => api.close(err => err ? reject(err) : resolve()));
       }
+      settingsStore.close();
       listening = false;
     }
   };
