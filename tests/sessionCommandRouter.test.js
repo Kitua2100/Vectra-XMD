@@ -44,5 +44,5 @@ test('alive reports process uptime without shared owner configuration', async ()
  const r=registerBuiltins(new SessionCommandRouter({authorize})); let out='';
  assert.equal(await r.dispatch({principal:'alice',sessionId:'alice',text:'!alive',reply:x=>{out=x}}),true);
  assert.match(out,/Vectra-XMD is online/);
- assert.match(out,/Uptime: \\d+d \\d+h \\d+m \\d+s/);
+ assert.match(out,/Uptime: \d+d \d+h \d+m \d+s/);
 });
