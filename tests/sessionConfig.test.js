@@ -31,6 +31,10 @@ test('session configuration changes are isolated between concurrent async contex
 
 test('session config rejects unknown keys and does not mutate process defaults', async () => {
   assert.throws(() => config.createSessionConfig({ NOT_A_REAL_SETTING: true }), /Unknown session configuration/);
+  assert.throws(() => config.createSessionConfig({ PREFIX: 'bad prefix' }), /PREFIX must be/);
+  assert.throws(() => config.createSessionConfig({ PREFIX: '12345' }), /PREFIX must be/);
+  assert.throws(() => config.createSessionConfig({ MODE: 'global' }), /MODE must be/);
+  assert.throws(() => config.createSessionConfig({ OWNER_NUMBER: '12' }), /OWNER_NUMBER must contain/);
   const original = config.PREFIX;
   await config.runWithSessionConfig(config.createSessionConfig({ PREFIX: '?' }), async () => {
     assert.equal(config.PREFIX, '?');

@@ -39,6 +39,26 @@ const defaults = {
 };
 
 const contexts = new AsyncLocalStorage();
+
+function validateConfigValue(key, value) {
+  if (key === 'PREFIX' &&
+      (typeof value !== 'string' || value.length < 1 || value.length > 4 || [...value].some(character => character.trim() === ''))) {
+    throw new TypeError('PREFIX must be 1–4 non-whitespace characters');
+  }
+  if (key === 'MODE' && !['public', 'private'].includes(value)) {
+    throw new TypeError('MODE must be public or private');
+  }
+  if (key === 'OWNER_NUMBER') {
+      (typeof value !== 'string' || value.length < 1 || value.length > 4 || [...value].some(character => character.trim() === ''))) {
+    const digits = value.replace(/[^0-9]/g, '');
+    if (digits && (digits.length < 5 || digits.length > 15)) {
+      throw new TypeError('OWNER_NUMBER must contain 5–15 digits');
+    }
+    return digits;
+  }
+  return value;
+}
+
 const helpers = {
   createSessionConfig(overrides = {}) {
     if (!overrides || typeof overrides !== 'object' || Array.isArray(overrides)) {
@@ -46,7 +66,14 @@ const helpers = {
     }
     const unknown = Object.keys(overrides).filter(key => !Object.hasOwn(defaults, key));
     if (unknown.length) throw new Error(`Unknown session configuration: ${unknown.join(', ')}`);
-    return { ...defaults, ...overrides };
+    const sessionConfig = { ...defaults };
+    for (const [key, value] of Object.entries(overrides)) {
+      sessionConfig[key] = validateConfigValue(key, value);
+    }
+    sessionConfig.PREFIX = validateConfigValue('PREFIX', sessionConfig.PREFIX);
+    sessionConfig.MODE = validateConfigValue('MODE', sessionConfig.MODE);
+    sessionConfig.OWNER_NUMBER = validateConfigValue('OWNER_NUMBER', sessionConfig.OWNER_NUMBER);
+    return sessionConfig;
   },
   runWithSessionConfig(sessionConfig, callback) {
     if (!sessionConfig || typeof sessionConfig !== 'object' || typeof callback !== 'function') {
@@ -69,7 +96,7 @@ const config = new Proxy(defaults, {
   },
   set(target, property, value) {
     if (!Object.hasOwn(defaults, property)) throw new TypeError(`Unknown configuration key: ${String(property)}`);
-    return Reflect.set(contexts.getStore() || target, property, value);
+    return Reflect.set(contexts.getStore() || target, property, validateConfigValue(property, value));
   },
   ownKeys(target) {
     return Reflect.ownKeys(contexts.getStore() || target);
