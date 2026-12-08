@@ -1,6 +1,6 @@
 function sameJid(left, right) {
   if (typeof left !== 'string' || typeof right !== 'string') return false;
-  const normalize = value => value.replace(/:\\d+(?=@)/, '');
+  const normalize = value => value.replace(/:\d+(?=@)/, '');
   return normalize(left) === normalize(right);
 }
 
@@ -31,7 +31,7 @@ function formatGroupInfo(metadata, participants) {
     `Created: ${created}`,
     `Members: ${participants.length}`,
     `Admins: ${admins}`
-  ].join('\\n');
+  ].join('\n');
 }
 
 export function registerGroupCommands(router) {
@@ -52,7 +52,7 @@ export function registerGroupCommands(router) {
       if (!mentions.length) throw new Error('No group members were found.');
       const lines = mentions.map(id => `@${id.split('@')[0]}`);
       await socket.sendMessage(jid, {
-        text: `*Attention Everyone*\\n${args.trim() || 'Please take note.'}\\n\\n${lines.join('\\n')}`,
+        text: `*Attention Everyone*\n${args.trim() || 'Please take note.'}\n\n${lines.join('\n')}`,
         mentions
       });
     } catch (error) {
