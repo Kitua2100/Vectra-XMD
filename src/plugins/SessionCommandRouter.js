@@ -2,7 +2,7 @@
 export class SessionCommandRouter {
   constructor({ authorize, maxTextLength = 4096, prefix = '!' } = {}) {
     if (typeof authorize !== 'function') throw new Error('Authorization callback required');
-    if (typeof prefix !== 'string' || prefix.length < 1 || prefix.length > 4 || /[\\s]/.test(prefix)) {
+    if (typeof prefix !== 'string' || prefix.length < 1 || prefix.length > 4 || /\s/.test(prefix)) {
       throw new Error('Invalid command prefix');
     }
     this.authorize = authorize;
@@ -31,7 +31,7 @@ export class SessionCommandRouter {
     const trimmed = text.trim();
     if (!trimmed.startsWith(this.prefix)) return false;
     const commandText = trimmed.slice(this.prefix.length);
-    const match = /^([a-z][a-z0-9_-]{0,31})(?:\\s+([\\s\\S]*))?$/i.exec(commandText);
+    const match = /^([a-z][a-z0-9_-]{0,31})(?:\s+([\s\S]*))?$/i.exec(commandText);
     if (!match) return false;
     const name = match[1].toLowerCase();
     const handler = this.commands.get(name);
