@@ -56,3 +56,12 @@ test('menu lists only commands actually registered in the hosted router', async 
  assert.match(out,/being restored/);
  assert.doesNotMatch(out,/!kick|!promote|!download/);
 });
+
+test('router accepts the original Vectra command prefix characters', async () => {
+ const r=registerBuiltins(new SessionCommandRouter({authorize}));
+ for (const prefix of ['.', '/', '#', '!']) {
+   let out='';
+   assert.equal(await r.dispatch({principal:'alice',sessionId:'alice',text:prefix+'ping',reply:x=>{out=x}}),true);
+   assert.equal(out,'pong');
+ }
+});
