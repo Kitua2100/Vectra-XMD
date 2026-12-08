@@ -46,3 +46,13 @@ test('alive reports process uptime without shared owner configuration', async ()
  assert.match(out,/Vectra-XMD is online/);
  assert.match(out,/Uptime: \d+d \d+h \d+m \d+s/);
 });
+
+test('menu lists only commands actually registered in the hosted router', async () => {
+ const r=registerBuiltins(new SessionCommandRouter({authorize})); let out='';
+ assert.equal(await r.dispatch({principal:'alice',sessionId:'alice',text:'!menu',reply:x=>{out=x}}),true);
+ assert.match(out,/!ping/);
+ assert.match(out,/!alive/);
+ assert.match(out,/!help/);
+ assert.match(out,/being restored/);
+ assert.doesNotMatch(out,/!kick|!promote|!download/);
+});
