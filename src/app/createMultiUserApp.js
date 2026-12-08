@@ -10,6 +10,7 @@ import PairingManager from '../whatsapp/PairingManager.js';
 import SocketFactory from '../whatsapp/SocketFactory.js';
 import SessionAccessController from '../core/SessionAccessController.js';
 import ReconnectionSupervisor from '../core/ReconnectionSupervisor.js';
+import { SqliteSettingsStore } from '../storage/SqliteSettingsStore.js';
 import { createManagementApi, listenLocal } from '../api/createManagementApi.js';
 
 /** Local-only application composition. No auto-connect, public bind, or user provisioning. */
@@ -33,12 +34,13 @@ export async function createMultiUserApp({
   }).asFactory();
   const connectionManager = new WhatsAppConnectionManager({ sessionManager, socketFactory: createSocket });
   const pairingManager = new PairingManager({ sessionManager });
+  const settingsStore = new SqliteSettingsStore({ filePath: path.join(privateDir, 'settings.sqlite') });
   const reconnectionSupervisor = enableReconnection ? new ReconnectionSupervisor({
     connectionManager,
     onSocket(id, socket) {
       accessController.trackQR(id, socket);
       if (enableHostedPairing && id.startsWith('hosted_') && ownershipStore.getOwner(id) === id) {
-        attachHostedCommands(accessController, id, socket);
+        attachHostedCommands(accessController, id, socket, settingsStore);
       }
     }
   }) : null;
@@ -52,7 +54,7 @@ export async function createMultiUserApp({
   const api = createManagementApi({ authStore: userAuthStore, accessController, auditLog, hostedPairing });
   let listening = false;
   return {
-    ownershipStore, userAuthStore, sessionManager, connectionManager,
+    ownershipStore, userAuthStore, settingsStore, sessionManager, connectionManager,
     pairingManager, accessController, reconnectionSupervisor, auditLog, api,
     async listen(options) {
       if (listening) throw new Error('Management API already listening');
@@ -68,6 +70,7 @@ export async function createMultiUserApp({
       if (api.listening) {
         await new Promise((resolve, reject) => api.close(err => err ? reject(err) : resolve()));
       }
+      settingsStore.close();
       listening = false;
     }
   };
