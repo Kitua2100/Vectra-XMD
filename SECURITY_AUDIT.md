@@ -4,22 +4,24 @@ Audit target: `feature/restore-session-commands`
 Runtime: Node.js 24.22.3  
 Lockfile: npm lockfile v3
 
-## Initial locked-tree audit
+## Findings and remediation
 
-The first GitHub Actions `npm audit --json` run reported 66 findings:
-- 8 critical
-- 20 high
-- 12 moderate
-- 4 low
+The original locked dependency tree reported 66 findings: 8 critical, 48 high, and 10 moderate.
 
-The report grouped affected dependencies including Jimp 1.x and its legacy alias, the old request/unirest chain, axios copies pulled by legacy download/translation packages, adm-zip, pm2, node-cron, and several unmaintained direct dependencies.
+The vulnerable legacy packages were removed where they were unused or replaced:
+- Removed `remove.bg` SDK and replaced it with the official HTTP API using `REMOVE_BG_API_KEY`; all embedded API keys were deleted from source.
+- Removed `yt-search`, `gifted-dls`, and their vulnerable `node-fzf` / `redstar` dependency chain. Song commands now use the in-repository YouTube search adapter.
+- Removed unused `google-it`, `translate-google-api`, `@xaviabot/fb-downloader`, `libphonenumber`, `adm-zip`, `node-cron`, and the unused `uuid` dependency.
+- Upgraded `file-type` to 22.3.0, `jimp` to 2.3.0, and `pm2` to 7.1.4. The Jimp v2 migration covers the shared image helpers and profile-picture commands.
 
-## Remediation policy
+A fresh `npm audit --json` run after lockfile regeneration reported **0 vulnerabilities** (0 critical, 0 high, 0 moderate, 0 low). The automated test suite passed **113 tests, 0 failures** after dependency installation and compatible audit remediation.
 
-A non-forced `npm audit fix` was applied on the feature branch. The complete Node test suite passed (111 tests) on the updated lockfile. No `--force` upgrade was used.
+## Operational notes
 
-Major-version migrations and removal/replacement of unmaintained packages remain gated on source-usage review and regression tests. Do not treat a successful test run as proof that the dependency audit is clean.
+- Background removal now requires the service operator to configure `REMOVE_BG_API_KEY`; it fails with a clear message when the key is absent.
+- YouTube search parses YouTube's search page response, so it is independent of the removed third-party scraper package. YouTube may change that response format; the parser has regression tests.
+- No `npm audit fix --force` was used.
 
 ## Merge gate
 
-Do not merge to `main` while critical vulnerabilities remain unresolved or explicitly accepted with documented mitigations. Re-run the audit against the final lockfile and verify the PR checks before merging.
+Re-run both the full test suite and `npm audit` on the final pull-request head. Merge only when both pull-request checks pass and the pull request has no merge conflicts.
