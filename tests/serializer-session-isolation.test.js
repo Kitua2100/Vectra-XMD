@@ -68,6 +68,8 @@ test('quoted-message lookup cannot read another WhatsApp session store', async (
   const messageA = serialize(structuredClone(reply), socketA);
   const messageB = serialize(structuredClone(reply), socketB);
 
+  assert.equal(messageA.quoted?.stanzaId, 'private-quote', 'quoted message metadata must be parsed');
+  assert.equal(messageA.quoted?.message?.conversation, 'private to account A', 'embedded quoted content must be retained');
   assert.equal((await messageA.getQuotedObj())?.message?.conversation, 'private to account A');
   assert.equal(await messageB.getQuotedObj(), null);
 });
