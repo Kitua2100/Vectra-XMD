@@ -28,7 +28,7 @@ export function attachHostedCommands(access, sessionId, socket, settingsStore = 
       const key = item?.key;
       const jid = key?.remoteJid;
       if (!key?.fromMe || typeof jid !== 'string' ||
-          !/@(?:s\\.whatsapp\\.net|lid|g\\.us)$/.test(jid)) continue;
+          !/@(?:s\.whatsapp\.net|lid|g\.us)$/.test(jid)) continue;
       const message = item?.message;
       const text = message?.conversation ?? message?.extendedTextMessage?.text;
       try {
