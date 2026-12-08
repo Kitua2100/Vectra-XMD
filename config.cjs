@@ -39,4 +39,4 @@ const config = {
   LOG_ALL_EVENTS: process.env.LOG_ALL_EVENTS !== undefined ? process.env.LOG_ALL_EVENTS === 'true' : false,
 };
 
-module.exports = config;
+module.exports = require('./lib/SessionConfigContext.cjs').createSessionConfigProxy(config);
