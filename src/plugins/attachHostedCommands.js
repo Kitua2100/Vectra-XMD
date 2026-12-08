@@ -52,13 +52,16 @@ export function attachHostedCommands(access, sessionId, socket, settingsStore = 
       const key = item?.key;
       const jid = key?.remoteJid;
       if (!key?.fromMe || typeof jid !== 'string' ||
-          !/@(?:s\.whatsapp\.net|lid|g\.us)$/.test(jid)) continue;
+          !/@(?:s\\.whatsapp\\.net|lid|g\\.us)$/.test(jid)) continue;
       const text = extractCommandText(item?.message);
       try {
         await router.dispatch({
           principal: sessionId,
           sessionId,
           text,
+          socket,
+          message: item,
+          jid,
           reply: response => socket.sendMessage(jid, { text: response })
         });
       } catch {
