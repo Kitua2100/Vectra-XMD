@@ -42,14 +42,15 @@ const contexts = new AsyncLocalStorage();
 
 function validateConfigValue(key, value) {
   if (key === 'PREFIX' &&
-      (typeof value !== 'string' || value.length < 1 || value.length > 4 || [...value].some(character => character.trim() === ''))) {
+      (typeof value !== 'string' || value.length < 1 || value.length > 4 ||
+       [...value].some(character => character.trim() === ''))) {
     throw new TypeError('PREFIX must be 1–4 non-whitespace characters');
   }
   if (key === 'MODE' && !['public', 'private'].includes(value)) {
     throw new TypeError('MODE must be public or private');
   }
   if (key === 'OWNER_NUMBER') {
-      (typeof value !== 'string' || value.length < 1 || value.length > 4 || [...value].some(character => character.trim() === ''))) {
+    if (typeof value !== 'string') throw new TypeError('OWNER_NUMBER must be a string');
     const digits = value.replace(/[^0-9]/g, '');
     if (digits && (digits.length < 5 || digits.length > 15)) {
       throw new TypeError('OWNER_NUMBER must contain 5–15 digits');
