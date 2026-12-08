@@ -36,4 +36,10 @@ test('session config rejects unknown keys and does not mutate process defaults',
     assert.equal(config.PREFIX, '?');
   });
   assert.equal(config.PREFIX, original);
+
+  const persistent = config.createSessionConfig({ PREFIX: '.' });
+  await config.runWithSessionConfig(persistent, async () => { config.PREFIX = '#'; });
+  await config.runWithSessionConfig(persistent, async () => {
+    assert.equal(config.PREFIX, '#');
+  });
 });
