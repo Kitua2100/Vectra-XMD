@@ -33,7 +33,7 @@ export class SessionCommandRouter {
   async dispatch({ principal, sessionId, text, reply }) {
     this.authorize(principal, sessionId);
     if (typeof text !== 'string' || text.length > this.maxTextLength || typeof reply !== 'function') return false;
-    const match = /^[.!\\/#]([a-z][a-z0-9_-]{0,31})(?:\\s+(.*))?$/is.exec(text.trim());
+    const match = /^[.!\/#]([a-z][a-z0-9_-]{0,31})(?:\s+(.*))?$/is.exec(text.trim());
     if (!match) return false;
     const name = match[1].toLowerCase();
     const handler = this.commands.get(name);
