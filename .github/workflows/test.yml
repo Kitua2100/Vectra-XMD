@@ -3,7 +3,10 @@ name: Vectra-XMD tests
 on:
   push:
     branches:
+      - main
+      - development/multi-user
       - feature/restore-session-commands
+      - 'fix/**'
   pull_request:
     branches:
       - main
@@ -24,7 +27,7 @@ jobs:
         with:
           node-version: 24.22.3
           cache: npm
-      - name: Install dependencies
+      - name: Install locked dependencies
         run: npm ci
-      - name: Run automated tests
+      - name: Run complete automated test suite
         run: node --test tests/*.test.js
