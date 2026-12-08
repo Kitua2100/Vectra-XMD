@@ -57,6 +57,7 @@
     "stream": "^0.0.3",
     "tesseract.js": "^5.1.0",
     "url": "^0.11.4",
-    "wasitech": "npm:@distube/ytdl-core"
+    "wasitech": "npm:@distube/ytdl-core",
+    "file-type": "^22.3.0"
   }
 }
