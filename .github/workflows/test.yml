@@ -24,8 +24,6 @@ jobs:
         with:
           node-version: 24.22.3
           cache: npm
-      - name: Regenerate lockfile without running package scripts
-        run: npm install --package-lock-only --ignore-scripts
       - name: Install dependencies
         run: npm ci
       - name: Run automated tests
