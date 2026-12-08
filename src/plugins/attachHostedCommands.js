@@ -14,9 +14,10 @@ function extractText(message) {
 }
 
 export function attachHostedCommands(access, sessionId, socket) {
+  const prefix = config.PREFIX || '.';
   const router = registerBuiltins(new SessionCommandRouter({
     authorize: (principal, id) => access.authorize(principal, id),
-    prefix: config.PREFIX || '.'
+    prefix
   }));
 
   socket.ev.on('messages.upsert', async ({ type, messages = [] }) => {
@@ -24,9 +25,9 @@ export function attachHostedCommands(access, sessionId, socket) {
     for (const item of messages) {
       const key = item?.key;
       const jid = key?.remoteJid;
-      if (!key || key.fromMe || !jid || !/@(?:s\\.whatsapp\\.net|lid|g\\.us)$/.test(jid)) continue;
+      if (!key || key.fromMe || !jid || !/@(?:s\.whatsapp\.net|lid|g\.us)$/.test(jid)) continue;
       const text = extractText(item.message);
-      if (typeof text !== 'string' || !text.trim().startsWith(config.PREFIX || '.')) continue;
+      if (typeof text !== 'string' || !text.trim().startsWith(prefix)) continue;
       try {
         await router.dispatch({
           principal: sessionId,
