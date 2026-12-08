@@ -4,11 +4,17 @@ import { EventEmitter } from "node:events";
 
 import SocketFactory from "../src/whatsapp/SocketFactory.js";
 
-function createEnvironment() {
+function createEnvironment({
+  getWhatsAppVersion = async () => ({
+    version: [2, 3000, 1056658690],
+    isLatest: true
+  })
+} = {}) {
   const events = new EventEmitter();
 
   let saved = 0;
   let receivedConfig;
+  let socketCreations = 0;
 
   const authStore = {
     validateId(id) {
@@ -36,6 +42,7 @@ function createEnvironment() {
   };
 
   const makeSocket = async config => {
+    socketCreations++;
     receivedConfig = config;
 
     return {
@@ -47,6 +54,7 @@ function createEnvironment() {
   const factory = new SocketFactory({
     authStore,
     makeSocket,
+    getWhatsAppVersion,
     browser: ["Vectra-XMD", "Chrome", "1.0"],
     logger: {
       error() {}
@@ -57,16 +65,18 @@ function createEnvironment() {
     factory,
     events,
     getSaved: () => saved,
-    getConfig: () => receivedConfig
+    getConfig: () => receivedConfig,
+    getSocketCreations: () => socketCreations
   };
 }
 
-test("creates a WhatsApp socket", async () => {
+test("creates a WhatsApp socket using the live WhatsApp Web version", async () => {
   const env = createEnvironment();
 
   const socket = await env.factory.create("user1");
 
   assert.equal(typeof socket.end, "function");
+  assert.deepEqual(env.getConfig().version, [2, 3000, 1056658690]);
 });
 
 test("loads authentication state", async () => {
@@ -110,6 +120,36 @@ test("rejects unsafe session identifiers", async () => {
     env.factory.create("../unsafe"),
     /Invalid session identifier/
   );
+});
+
+test("does not create a socket when the live WhatsApp version cannot be verified", async () => {
+  const env = createEnvironment({
+    getWhatsAppVersion: async () => ({
+      version: [2, 3000, 1043857760],
+      isLatest: false
+    })
+  });
+
+  await assert.rejects(
+    env.factory.create("user1"),
+    /Current WhatsApp Web version is unavailable/
+  );
+  assert.equal(env.getSocketCreations(), 0);
+});
+
+test("rejects invalid live version data", async () => {
+  const env = createEnvironment({
+    getWhatsAppVersion: async () => ({
+      version: [2, 3000, "invalid"],
+      isLatest: true
+    })
+  });
+
+  await assert.rejects(
+    env.factory.create("user1"),
+    /Current WhatsApp Web version is unavailable/
+  );
+  assert.equal(env.getSocketCreations(), 0);
 });
 
 test("rejects invalid sockets", async () => {
