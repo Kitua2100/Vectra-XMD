@@ -1,55 +1,31 @@
-import path from 'path';
-import fs from 'fs';
-import { v4 as uuidv4 } from 'uuid';
-import { removeBackgroundFromImageFile } from 'remove.bg';
 import config from '../config.cjs';
 
-const tourl = async (m, gss) => {
+const removeBackground = async (m, sock) => {
   const prefix = config.PREFIX;
-const cmd = m.body.startsWith(prefix) ? m.body.slice(prefix.length).split(' ')[0].toLowerCase() : '';
-const text = m.body.slice(prefix.length + cmd.length).trim();
-
-  const validCommands = ['removebg', 'nobg'];
-
-  if (validCommands.includes(cmd)) {
-    const apiKeys = [
-      'q61faXzzR5zNU6cvcrwtUkRU', 'S258diZhcuFJooAtHTaPEn4T',
-      '5LjfCVAp4vVNYiTjq9mXJWHF', 'aT7ibfUsGSwFyjaPZ9eoJc61',
-      'BY63t7Vx2tS68YZFY6AJ4HHF', '5Gdq1sSWSeyZzPMHqz7ENfi8',
-      '86h6d6u4AXrst4BVMD9dzdGZ', 'xp8pSDavAgfE5XScqXo9UKHF',
-      'dWbCoCb3TacCP93imNEcPxcL'
-    ];
-    const apiKey = apiKeys[Math.floor(Math.random() * apiKeys.length)];
-
-    if (!m.quoted || m.quoted.mtype !== 'imageMessage') {
-      return m.reply(`> Send/Reply with an image for remove you picture backgroud\n*Example ${prefix + cmd}*`);
-    }
-
-    const localFilePath = `./src/remobg-${uuidv4()}`;
-    const outputFilePath = `./src/hremo-${uuidv4()}.png`;
+  const cmd = m.body.startsWith(prefix) ? m.body.slice(prefix.length).split(/\s+/)[0].toLowerCase() : '';
+  if (!['removebg', 'nobg'].includes(cmd)) return;
+  if (!m.quoted || m.quoted.mtype !== 'imageMessage') {
+    return m.reply(`Reply to an image with ${prefix + cmd} to remove its background.`);
+  }
+  const apiKey = String(config.REMOVE_BG_API_KEY || '').trim();
+  if (!apiKey) return m.reply('Background removal is not configured. The service administrator must set REMOVE_BG_API_KEY.');
+  try {
     const media = await m.quoted.download();
-
-    fs.writeFileSync(localFilePath, media);
-
-    m.reply('Processing...');
-
-    removeBackgroundFromImageFile({
-      path: localFilePath,
-      apiKey,
-      size: 'regular',
-      type: 'auto',
-      scale: '100%',
-      outputFile: outputFilePath
-    }).then(async () => {
-      gss.sendMessage(m.from, { image: fs.readFileSync(outputFilePath), caption: `> Hey ${m.pushName} Your picture Background Romoved Sucessfully` }, { quoted: m });
-      fs.unlinkSync(localFilePath);
-      fs.unlinkSync(outputFilePath);
-    }).catch(error => {
-      console.error('Error processing image:', error);
-      m.reply('There was an error processing the image.');
-      fs.unlinkSync(localFilePath);
+    if (!media?.length) throw new Error('The image could not be downloaded.');
+    const form = new FormData();
+    form.append('size', 'regular');
+    form.append('image_file', new Blob([media], { type: 'application/octet-stream' }), 'image');
+    const response = await fetch('https://api.remove.bg/v1.0/removebg', {
+      method: 'POST', headers: { 'X-Api-Key': apiKey }, body: form,
+      signal: AbortSignal.timeout(60000)
     });
+    if (!response.ok) throw new Error(`remove.bg returned HTTP ${response.status}: ${(await response.text()).slice(0, 500)}`);
+    const output = Buffer.from(await response.arrayBuffer());
+    if (!output.length) throw new Error('The service returned an empty image.');
+    await sock.sendMessage(m.from, { image: output, mimetype: 'image/png', caption: `Background removed successfully for ${m.pushName || 'you'}.` }, { quoted: m });
+  } catch (error) {
+    console.error('Background removal failed:', error?.message || error);
+    await m.reply('Background removal failed. Please try again later.');
   }
 };
-
-export default tourl;
+export default removeBackground;

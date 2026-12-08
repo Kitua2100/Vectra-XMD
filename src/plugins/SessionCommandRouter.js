@@ -1,9 +1,11 @@
 /** Explicit allowlisted command dispatch. Never loads untrusted code from user input. */
 export class SessionCommandRouter {
-  constructor({ authorize, maxTextLength = 4096 } = {}) {
+  constructor({ authorize, maxTextLength = 4096, prefix = '!' } = {}) {
     if (typeof authorize !== 'function') throw new Error('Authorization callback required');
+    if (typeof prefix !== 'string' && typeof prefix !== 'function') throw new Error('Invalid command prefix');
     this.authorize = authorize;
     this.maxTextLength = maxTextLength;
+    this.prefix = prefix;
     this.commands = new Map();
     this.enabled = new Map();
   }
@@ -24,7 +26,14 @@ export class SessionCommandRouter {
   async dispatch({ principal, sessionId, text, reply }) {
     this.authorize(principal, sessionId);
     if (typeof text !== 'string' || text.length > this.maxTextLength || typeof reply !== 'function') return false;
-    const match = /^!([a-z][a-z0-9_-]{0,31})(?:\s+(.*))?$/is.exec(text.trim());
+    const prefix = typeof this.prefix === 'function' ? this.prefix() : this.prefix;
+    if (typeof prefix !== 'string' || prefix.length < 1 || prefix.length > 4 || /\s/.test(prefix)) {
+      throw new Error('Invalid command prefix');
+    }
+    const trimmed = text.trim();
+    if (!trimmed.startsWith(prefix)) return false;
+    const commandText = trimmed.slice(prefix.length);
+    const match = /^([a-z][a-z0-9_-]{0,31})(?:\s+([\s\S]*))?$/i.exec(commandText);
     if (!match) return false;
     const name = match[1].toLowerCase();
     const handler = this.commands.get(name);

@@ -13,11 +13,11 @@ const setprefixCommand = async (m, Matrix) => {
             return;
         }
 
-        if (text) {
+        if (text && text.length <= 4 && [...text].every(character => character.trim() !== '')) {
             config.PREFIX = text;
             m.reply(`Prefix has been changed to '${text}'.`);
         } else {
-            m.reply("Please specify a new prefix.");
+            m.reply("Use a prefix of 1–4 non-whitespace characters.");
         }
     }
 };

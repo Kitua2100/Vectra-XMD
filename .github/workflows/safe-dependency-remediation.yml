@@ -1,0 +1,54 @@
+name: Safe dependency remediation
+
+on:
+  push:
+    branches:
+      - feature/restore-session-commands
+    paths:
+      - .github/workflows/safe-dependency-remediation.yml
+      - package.json
+      - package-lock.json
+      - src/services/youtubeSearch.js
+      - plugins/romovebg.js
+      - plugins/play.js
+      - plugins/play2.js
+      - plugins/song.js
+      - config.cjs
+      - tests/youtubeSearch.test.js
+
+permissions:
+  contents: write
+
+jobs:
+  safe-fixes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/restore-session-commands
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.3
+          cache: npm
+      - name: Regenerate lockfile without running package scripts
+        run: npm install --package-lock-only --ignore-scripts
+      - name: Install current locked dependencies
+        run: npm ci
+      - name: Apply non-breaking npm audit fixes only
+        run: npm audit fix || true
+      - name: Verify complete automated test suite
+        run: node --test tests/*.test.js
+      - name: Commit compatible dependency updates
+        run: |
+          if git diff --quiet -- package.json package-lock.json; then
+            echo "No semver-compatible dependency updates were available."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json
+          git commit -m "security: apply compatible dependency audit fixes"
+          git push origin HEAD:feature/restore-session-commands

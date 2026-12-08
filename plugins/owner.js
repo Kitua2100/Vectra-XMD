@@ -7,8 +7,9 @@ const cmd = m.body.startsWith(prefix) ? m.body.slice(prefix.length).split(' ')[0
 const text = m.body.slice(prefix.length + cmd.length).trim();
 
     if (cmd === 'owner') {
+        if (!ownernumber) return m.reply('The owner contact is not configured for this session yet.');
         try {
-            await gss.sendContact(m.from, [ownernumber], m);
+            await gss.sendContact(m.from, [ownernumber.replace(/[^0-9]/g, '')], m);
             await m.React("✅");
         } catch (error) {
             console.error('Error sending owner contact:', error);
