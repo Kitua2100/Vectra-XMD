@@ -1,6 +1,30 @@
 import SessionCommandRouter from './SessionCommandRouter.js';
 import { registerBuiltins } from './registerBuiltins.js';
 
+function extractCommandText(message) {
+  let current = message;
+  for (let depth = 0; depth < 4 && current; depth += 1) {
+    if (current.ephemeralMessage?.message) {
+      current = current.ephemeralMessage.message;
+      continue;
+    }
+    if (current.viewOnceMessageV2?.message) {
+      current = current.viewOnceMessageV2.message;
+      continue;
+    }
+    break;
+  }
+  const content = current || {};
+  return content.conversation ??
+    content.extendedTextMessage?.text ??
+    content.imageMessage?.caption ??
+    content.videoMessage?.caption ??
+    content.documentMessage?.caption ??
+    content.listResponseMessage?.singleSelectReply?.selectedRowId ??
+    content.buttonsResponseMessage?.selectedButtonId ??
+    content.templateButtonReplyMessage?.selectedId;
+}
+
 export function attachHostedCommands(access, sessionId, socket, settingsStore = null) {
   if (!socket?.ev?.on || typeof socket.sendMessage !== 'function') {
     throw new TypeError('A connected WhatsApp socket is required');
