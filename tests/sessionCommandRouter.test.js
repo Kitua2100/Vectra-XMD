@@ -65,3 +65,16 @@ test('router accepts the original Vectra command prefix characters', async () =>
    assert.equal(out,'pong');
  }
 });
+
+test('original binary conversion commands round-trip text and reject malformed input', async () => {
+ const r=registerBuiltins(new SessionCommandRouter({authorize}));
+ let encoded='';
+ await r.dispatch({principal:'alice',sessionId:'alice',text:'.ebinary Vectra XMD',reply:x=>{encoded=x}});
+ assert.equal(encoded,'1010110 1100101 1100011 1110100 1110010 1100001 100000 1011000 1001101 1000100');
+ let decoded='';
+ await r.dispatch({principal:'alice',sessionId:'alice',text:'/dbinary '+encoded,reply:x=>{decoded=x}});
+ assert.equal(decoded,'Vectra XMD');
+ let error='';
+ await r.dispatch({principal:'alice',sessionId:'alice',text:'!dbinary 01012',reply:x=>{error=x}});
+ assert.match(error,/binary groups/);
+});
