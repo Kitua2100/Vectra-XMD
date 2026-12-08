@@ -6,6 +6,7 @@ on:
       - feature/restore-session-commands
   pull_request:
     branches:
+      - main
       - development/multi-user
 
 permissions:
