@@ -3,6 +3,10 @@
 The `development/multi-user` branch includes a private dashboard for managing
 assigned WhatsApp sessions and linking them with a phone-number code or QR code.
 
+## Deployment
+
+For the hosted pairing deployment, service hardening, backups, TLS/Nginx setup, validation gates, and rollback steps, follow [the production deployment runbook](deployment/PRODUCTION_DEPLOYMENT.md). Do not expose the management listener directly to the internet.
+
 ## Start the management service
 
 On your Ubuntu server, enter the Vectra-XMD checkout and use Node.js 24
