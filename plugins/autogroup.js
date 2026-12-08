@@ -2,10 +2,15 @@ import cron from 'node-cron';
 import moment from 'moment-timezone';
 import config from '../config.cjs';
 
-let scheduledTasks = {};
+const scheduledTasksBySocket = new WeakMap();
 
 const groupSetting = async (m, gss) => {
   try {
+    let scheduledTasks = scheduledTasksBySocket.get(gss);
+    if (!scheduledTasks) {
+      scheduledTasks = {};
+      scheduledTasksBySocket.set(gss, scheduledTasks);
+    }
     const prefix = config.PREFIX;
 const cmd = m.body.startsWith(prefix) ? m.body.slice(prefix.length).split(' ')[0].toLowerCase() : '';
 const text = m.body.slice(prefix.length + cmd.length).trim();
