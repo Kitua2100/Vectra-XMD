@@ -50,7 +50,7 @@ export function registerGroupCommands(router) {
       if (participants.length > 256) throw new Error('This group is too large for a single mention message.');
       const mentions = participants.map(participant => participant.id).filter(id => typeof id === 'string');
       if (!mentions.length) throw new Error('No group members were found.');
-      const lines = mentions.map(id => `@ ${id.split('@')[0]}`);
+      const lines = mentions.map(id => `@${id.split('@')[0]}`);
       await socket.sendMessage(jid, {
         text: `*Attention Everyone*\\n${args.trim() || 'Please take note.'}\\n\\n${lines.join('\\n')}`,
         mentions
