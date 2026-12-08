@@ -51,8 +51,10 @@ const helpers = {
     if (!sessionConfig || typeof sessionConfig !== 'object' || typeof callback !== 'function') {
       throw new TypeError('A session configuration and callback are required');
     }
-    const safeConfig = helpers.createSessionConfig(sessionConfig);
-    return contexts.run(safeConfig, callback);
+    const normalized = helpers.createSessionConfig(sessionConfig);
+    // Preserve the caller's session object so setting changes survive later events.
+    Object.assign(sessionConfig, normalized);
+    return contexts.run(sessionConfig, callback);
   },
   getSessionConfig() {
     return { ...(contexts.getStore() || defaults) };
