@@ -4,10 +4,37 @@ import fs from 'fs/promises';
 import config from '../config.cjs';
 import { smsg } from '../lib/myfunc.cjs';
 import { handleAntilink } from './antilink.js';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+let pluginModulesPromise;
+async function getPluginModules() {
+    if (!pluginModulesPromise) {
+        const pluginDir = path.resolve(__dirname, '..', 'plugins');
+        pluginModulesPromise = (async () => {
+            const files = (await fs.readdir(pluginDir)).filter(file => file.endsWith('.js')).sort();
+            const modules = [];
+            for (const file of files) {
+                const pluginPath = path.join(pluginDir, file);
+                try {
+                    const pluginModule = await import(pathToFileURL(pluginPath).href);
+                    if (typeof pluginModule.default === 'function') {
+                        modules.push({ file, handler: pluginModule.default });
+                    }
+                } catch (error) {
+                    console.error(`Failed to load Vectra plugin ${file}:`, error?.message || error);
+                }
+            }
+            return modules;
+        })().catch(error => {
+            pluginModulesPromise = null;
+            throw error;
+        });
+    }
+    return pluginModulesPromise;
+}
 
 // Function to get group admins
 export const getGroupAdmins = (participants) => {
@@ -60,27 +87,15 @@ const Handler = async (chatUpdate, sock, logger) => {
         const { isGroup, type, sender, from, body } = m;
       //  console.log(m);
 
-        // ✅ Corrected Plugin Folder Path
-        const pluginDir = path.resolve(__dirname, '..', 'plugins');  
-        
-        try {
-            const pluginFiles = await fs.readdir(pluginDir);
-
-            for (const file of pluginFiles) {
-                if (file.endsWith('.js')) {
-                    const pluginPath = path.join(pluginDir, file);
-                    
-                    try {
-                        const pluginModule = await import(`file://${pluginPath}`);
-                        const loadPlugins = pluginModule.default;
-                        await loadPlugins(m, sock);
-                    } catch (err) {
-                        console.error(`❌ Failed to load plugin: ${pluginPath}`, err);
-                    }
-                }
+        // Modules are imported once; every message is still offered to each
+        // plugin because some plugins implement automatic message features.
+        const pluginModules = await getPluginModules();
+        for (const plugin of pluginModules) {
+            try {
+                await plugin.handler(m, sock);
+            } catch (err) {
+                console.error(`Vectra plugin ${plugin.file} failed:`, err?.message || err);
             }
-        } catch (err) {
-            console.error(`❌ Plugin folder not found: ${pluginDir}`, err);
         }
 
     } catch (e) {
