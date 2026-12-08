@@ -4,17 +4,21 @@ import fs from 'fs/promises';
 import config from '../config.cjs';
 import { smsg } from '../lib/myfunc.cjs';
 import { handleAntilink } from './antilink.js';
+import { isHostedPluginAllowed } from '../src/plugins/hostedPluginPolicy.js';
 import { fileURLToPath, pathToFileURL } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-let pluginModulesPromise;
-async function getPluginModules() {
-    if (!pluginModulesPromise) {
+const pluginModulesPromises = new Map();
+async function getPluginModules(hosted = false) {
+    const cacheKey = hosted ? 'hosted' : 'legacy';
+    if (!pluginModulesPromises.has(cacheKey)) {
         const pluginDir = path.resolve(__dirname, '..', 'plugins');
-        pluginModulesPromise = (async () => {
-            const files = (await fs.readdir(pluginDir)).filter(file => file.endsWith('.js')).sort();
+        const promise = (async () => {
+            const files = (await fs.readdir(pluginDir))
+                .filter(file => file.endsWith('.js') && (!hosted || isHostedPluginAllowed(file)))
+                .sort();
             const modules = [];
             for (const file of files) {
                 const pluginPath = path.join(pluginDir, file);
@@ -29,11 +33,12 @@ async function getPluginModules() {
             }
             return modules;
         })().catch(error => {
-            pluginModulesPromise = null;
+            pluginModulesPromises.delete(cacheKey);
             throw error;
         });
+        pluginModulesPromises.set(cacheKey, promise);
     }
-    return pluginModulesPromise;
+    return pluginModulesPromises.get(cacheKey);
 }
 
 // Function to get group admins
@@ -60,19 +65,16 @@ const Handler = async (chatUpdate, sock, logger) => {
         const isBotAdmins = m.isGroup ? groupAdmins.includes(botNumber) : false;
         const isAdmins = m.isGroup ? groupAdmins.includes(m.sender) : false;
 
-        const PREFIX = /^[\\/!#.]/;
-        const isCOMMAND = (body) => PREFIX.test(body);
-        const prefixMatch = isCOMMAND(m.body) ? m.body.match(PREFIX) : null;
-        const prefix = prefixMatch ? prefixMatch[0] : '/';
-        const cmd = m.body.startsWith(prefix) ? m.body.slice(prefix.length).split(' ')[0].toLowerCase() : '';
-        const text = m.body.slice(prefix.length + cmd.length).trim();
-        const ownerNumber = config.OWNER_NUMBER + '@s.whatsapp.net';
+        // The command handlers read config.PREFIX inside the session context.
+        const ownerNumber = config.OWNER_NUMBER
+            ? `${config.OWNER_NUMBER.replace(/[^0-9]/g, '')}@s.whatsapp.net`
+            : null;
         let isCreator = false;
 
         if (m.isGroup) {
-            isCreator = m.sender === ownerNumber || m.sender === botNumber;
+            isCreator = m.sender === botNumber || (ownerNumber && m.sender === ownerNumber);
         } else {
-            isCreator = m.sender === ownerNumber || m.sender === botNumber;
+            isCreator = m.sender === botNumber || (ownerNumber && m.sender === ownerNumber);
         }
 
         if (!sock.public) {
@@ -88,7 +90,7 @@ const Handler = async (chatUpdate, sock, logger) => {
 
         // Modules are imported once; every message is still offered to each
         // plugin because some plugins implement automatic message features.
-        const pluginModules = await getPluginModules();
+        const pluginModules = await getPluginModules(config.HOSTED_SESSION === true);
         for (const plugin of pluginModules) {
             try {
                 await plugin.handler(m, sock);

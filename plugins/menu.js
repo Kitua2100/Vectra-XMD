@@ -5,6 +5,7 @@ import pkg from '@whiskeysockets/baileys';
 const { generateWAMessageFromContent, proto } = pkg;
 import config from '../config.cjs';
 import axios from 'axios';
+import { waitForMenuReply } from '../src/plugins/menuReply.js';
 
 // Get total memory and free memory in bytes
 const totalMemoryBytes = os.totalmem();
@@ -140,13 +141,16 @@ const menu = async (m, Matrix) => {
       ptt: true
     }, { quoted: m });
 
-    // Set up listener for menu selection
-    Matrix.ev.on('messages.upsert', async (event) => {
-      const receivedMessage = event.messages[0];
-      if (!receivedMessage?.message?.extendedTextMessage) return;
-
-      const receivedText = receivedMessage.message.extendedTextMessage.text.trim();
-      if (receivedMessage.message.extendedTextMessage.contextInfo?.stanzaId !== sentMessage.key.id) return;
+    // Wait for one reply to this menu. The helper filters by chat, sender and
+    // quoted menu ID, and always removes its listener after reply or timeout.
+    const selection = await waitForMenuReply(Matrix, {
+      chatJid: m.from,
+      senderJid: m.sender,
+      stanzaId: sentMessage.key.id,
+      timeoutMs: 60_000
+    });
+    if (!selection) return;
+    const { message: receivedMessage, text: receivedText } = selection;
 
       let menuResponse;
       let menuTitle;
@@ -225,7 +229,6 @@ ${menuResponse}
       }, {
         quoted: receivedMessage
       });
-    });
   }
 };
 
