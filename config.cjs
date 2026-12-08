@@ -24,6 +24,7 @@ const defaults = {
   OWNER_NAME: process.env.OWNER_NAME || "Vectra team",
   OWNER_NUMBER: process.env.OWNER_NUMBER || "0717640862",
   GEMINI_KEY: process.env.GEMINI_KEY || "",
+  REMOVE_BG_API_KEY: process.env.REMOVE_BG_API_KEY || "",
   WELCOME: process.env.WELCOME !== undefined ? process.env.WELCOME === 'true' : false,
   AUTO_STICKER: process.env.AUTO_STICKER !== undefined ? process.env.AUTO_STICKER === 'true' : false,
   HOSTED_SESSION: false,
