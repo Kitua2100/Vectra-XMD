@@ -56,8 +56,8 @@ const Handler = async (chatUpdate, sock, logger) => {
 
         const participants = m.isGroup ? await sock.groupMetadata(m.from).then(metadata => metadata.participants) : [];
         const groupAdmins = m.isGroup ? getGroupAdmins(participants) : [];
-        const botId = sock.user.id.split(':')[0] + '@s.whatsapp.net';
-        const isBotAdmins = m.isGroup ? groupAdmins.includes(botId) : false;
+        const botNumber = await sock.decodeJid(sock.user.id);
+        const isBotAdmins = m.isGroup ? groupAdmins.includes(botNumber) : false;
         const isAdmins = m.isGroup ? groupAdmins.includes(m.sender) : false;
 
         const PREFIX = /^[\\/!#.]/;
@@ -66,7 +66,6 @@ const Handler = async (chatUpdate, sock, logger) => {
         const prefix = prefixMatch ? prefixMatch[0] : '/';
         const cmd = m.body.startsWith(prefix) ? m.body.slice(prefix.length).split(' ')[0].toLowerCase() : '';
         const text = m.body.slice(prefix.length + cmd.length).trim();
-        const botNumber = await sock.decodeJid(sock.user.id);
         const ownerNumber = config.OWNER_NUMBER + '@s.whatsapp.net';
         let isCreator = false;
 

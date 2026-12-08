@@ -10,8 +10,8 @@ const text = m.body.slice(prefix.length + cmd.length).trim();
   const validCommands = ['bug', 'report', 'request']; 
   
   if (validCommands.includes(cmd)) {
-    
-  if (!text) return m.reply(`Example: ${prefix + cmd} hi dev play command is not working`);
+    if (!devlopernumber) return m.reply('The owner contact is not configured for this session yet.');
+    if (!text) return m.reply(`Example: ${prefix + cmd} hi dev play command is not working`);
 
     const messageId = m.key.id;
 
@@ -26,7 +26,7 @@ const text = m.body.slice(prefix.length + cmd.length).trim();
     const teks2 = `\n\n*Hi ${m.pushName}, your request has been forwarded to my Owners.*\n*Please wait...*`;
 
     // Send the message to the first owner in the `owner` array
-    gss.sendMessage(devlopernumber + "@s.whatsapp.net", {
+    await gss.sendMessage(devlopernumber.replace(/[^0-9]/g, '') + "@s.whatsapp.net", {
         text: textt + teks1,
         mentions: [m.sender],
     }, {

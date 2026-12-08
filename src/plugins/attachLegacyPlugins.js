@@ -6,12 +6,10 @@ import Callupdate from '../../data/call-handler.js';
 const attachedSockets = new WeakSet();
 
 function bindAccountOwner(sessionConfig, socket) {
-  const accountJid = socket.user?.id;
-  // Never use the service-wide OWNER_NUMBER for a hosted user's session.
+  // OWNER_NUMBER must be explicitly supplied for this session. Never infer it
+  // from process-wide environment settings or silently share another user's value.
   sessionConfig.HOSTED_SESSION = true;
-  sessionConfig.OWNER_NUMBER = accountJid
-    ? accountJid.split(':')[0].split('@')[0]
-    : '';
+  sessionConfig.OWNER_NUMBER = String(sessionConfig.OWNER_NUMBER || '').replace(/[^0-9]/g, '');
   socket.public = sessionConfig.MODE === 'public';
 }
 
@@ -22,6 +20,9 @@ function bindAccountOwner(sessionConfig, socket) {
 export function attachLegacyPlugins(access, sessionId, socket, sessionOverrides = {}) {
   if (!socket?.ev?.on || attachedSockets.has(socket)) return false;
   const sessionConfig = config.createSessionConfig(sessionOverrides);
+  sessionConfig.OWNER_NUMBER = typeof sessionOverrides.OWNER_NUMBER === 'string'
+    ? sessionOverrides.OWNER_NUMBER.replace(/[^0-9]/g, '')
+    : '';
   attachedSockets.add(socket);
 
   socket.ev.on('messages.upsert', async update => {

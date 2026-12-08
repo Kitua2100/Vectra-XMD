@@ -154,167 +154,41 @@ const menu = async (m, Matrix) => {
       switch (receivedText) {
         case "1":
           menuTitle = "Download Menu";
-          menuResponse = `
-╭━━〔 *Download Menu* 〕━━┈⊷
-┃◈╭─────────────·๏
-┃◈┃• apk
-┃◈┃• facebook
-┃◈┃• mediafire
-┃◈┃• pinterestdl
-┃◈┃• gitclone
-┃◈┃• gdrive
-┃◈┃• insta
-┃◈┃• ytmp3
-┃◈┃• ytmp4
-┃◈┃• play
-┃◈┃• song
-┃◈┃• video
-┃◈┃• ytmp3doc
-┃◈┃• ytmp4doc
-┃◈┃• tiktok
-┃◈└───────────┈⊷
-╰──────────────┈⊷`;
+          menuResponse = `*Downloads*\n• dl-tiktok\n• fb-dl\n• insta-dl\n• dl-ringtone\n• play\n• play2`;
           break;
-          
-        case "2":
+          case "2":
           menuTitle = "Converter Menu";
-          menuResponse = `
-╭━━〔 *Converter Menu* 〕━━┈⊷
-┃◈╭─────────────·๏
-┃◈┃• attp
-┃◈┃• attp2
-┃◈┃• attp3
-┃◈┃• ebinary
-┃◈┃• dbinary
-┃◈┃• emojimix
-┃◈┃• mp3
-┃◈└───────────┈⊷
-╰──────────────┈⊷`;
+          menuResponse = `*Converters*\n• audioeffect\n• dbinary\n• ebinary\n• emojimix\n• sticker\n• hd\n• take\n• romovebg`;
           break;
-          
-        case "3":
+          case "3":
           menuTitle = "AI Menu";
-          menuResponse = `
-╭━━〔 *AI Menu* 〕━━┈⊷
-┃◈╭─────────────·๏
-┃◈┃• ai
-┃◈┃• bug
-┃◈┃• report
-┃◈┃• gpt
-┃◈┃• dalle
-┃◈┃• remini
-┃◈┃• gemini
-┃◈└───────────┈⊷
-╰──────────────┈⊷`;
+          menuResponse = `*AI tools*\n• gemini\n• gpt\n• gimage`;
           break;
-          
-        case "4":
+          case "4":
           menuTitle = "Tools Menu";
-          menuResponse = `
-╭━━〔 *Tools Menu* 〕━━┈⊷
-┃◈╭─────────────·๏
-┃◈┃• calculator
-┃◈┃• tempmail
-┃◈┃• checkmail
-┃◈┃• trt
-┃◈┃• tts
-┃◈└───────────┈⊷
-╰──────────────┈⊷`;
+          menuResponse = `*Tools*\n• cal\n• crick\n• qrgenerater\n• readqr\n• flirt`;
           break;
-          
-        case "5":
+          case "5":
           menuTitle = "Group Menu";
-          menuResponse = `
-╭━━〔 *Group Menu* 〕━━┈⊷
-┃◈╭─────────────·๏
-┃◈┃• linkgroup
-┃◈┃• setppgc
-┃◈┃• setname
-┃◈┃• setdesc
-┃◈┃• group
-┃◈┃• gcsetting
-┃◈┃• welcome
-┃◈┃• add
-┃◈┃• kick
-┃◈┃• hidetag
-┃◈┃• tagall
-┃◈┃• antilink
-┃◈┃• antitoxic
-┃◈┃• promote
-┃◈┃• demote
-┃◈┃• getbio
-┃◈└───────────┈⊷
-╰──────────────┈⊷`;
+          menuResponse = `*Group tools*\n• promote\n• demote\n• remove\n• hidetag\n• tagall\n• setdesc\n• setgroupname`;
           break;
-          
-        case "6":
+          case "6":
           menuTitle = "Search Menu";
-          menuResponse = `
-╭━━〔 *Search Menu* 〕━━┈⊷
-┃◈╭─────────────·๏
-┃◈┃• play
-┃◈┃• yts
-┃◈┃• imdb
-┃◈┃• google
-┃◈┃• gimage
-┃◈┃• pinterest
-┃◈┃• wallpaper
-┃◈┃• wikimedia
-┃◈┃• ytsearch
-┃◈┃• ringtone
-┃◈┃• lyrics
-┃◈└───────────┈⊷
-╰──────────────┈⊷`;
+          menuResponse = `*Search*\n• gimage\n• imdb\n• lyrics\n• play`;
           break;
-          
-        case "7":
+          case "7":
           menuTitle = "Main Menu";
-          menuResponse = `
-╭━━〔 *Main Menu* 〕━━┈⊷
-┃◈╭─────────────·๏
-┃◈┃• ping
-┃◈┃• alive
-┃◈┃• owner
-┃◈┃• menu
-┃◈┃• infobot
-┃◈└───────────┈⊷
-╰──────────────┈⊷`;
+          menuResponse = `*Main commands*\n• ping\n• alive\n• menu\n• main-menu`;
           break;
-          
-        case "8":
+          case "8":
           menuTitle = "Owner Menu";
-          menuResponse = `
-╭━━〔 *Owner Menu* 〕━━┈⊷
-┃◈╭─────────────·๏
-┃◈┃• join
-┃◈┃• leave
-┃◈┃• block
-┃◈┃• unblock
-┃◈┃• setppbot
-┃◈┃• anticall
-┃◈┃• setstatus
-┃◈┃• setnamebot
-┃◈┃• autotyping
-┃◈┃• alwaysonline
-┃◈┃• autoread
-┃◈┃• autosview
-┃◈└───────────┈⊷
-╰──────────────┈⊷`;
+          menuResponse = `*Session owner commands*\n• mode public/private\n• setprefix <prefix>\n• report <message>\n\nOwner contact must be configured in this session for report forwarding.`;
           break;
-          
-        case "9":
+          case "9":
           menuTitle = "Stalk Menu";
-          menuResponse = `
-╭━━〔 *Stalk Menu* 〕━━┈⊷
-┃◈╭─────────────·๏
-┃◈┃• truecaller
-┃◈┃• instastalk
-┃◈┃• githubstalk
-┃◈└───────────┈⊷
-╰──────────────┈⊷`;
+          menuResponse = `*Lookup tools*\n• githubstalk\n• gpinfo`;
           break;
-          
-        default:
+          default:
           menuTitle = "Invalid Choice";
           menuResponse = "*Invalid Reply Please Reply With A Number Between 1 to 9*";
       }
