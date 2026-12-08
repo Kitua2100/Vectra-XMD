@@ -7,7 +7,7 @@ export function registerBuiltins(router) {
     const hours = Math.floor((uptime % 86400) / 3600);
     const minutes = Math.floor((uptime % 3600) / 60);
     const seconds = uptime % 60;
-    await reply(`*Vectra-XMD is online*\\nUptime: ${days}d ${hours}h ${minutes}m ${seconds}s`);
+    await reply(`*Vectra-XMD is online*\nUptime: ${days}d ${hours}h ${minutes}m ${seconds}s`);
   });
   router.register('help', async ({ reply }) => reply('Available commands: !ping, !alive, !help'));
   return router;
