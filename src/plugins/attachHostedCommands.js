@@ -13,11 +13,11 @@ function extractText(message) {
     ?? '';
 }
 
-export function attachHostedCommands(access, sessionId, socket) {
-  const prefix = config.PREFIX || '.';
+export function attachHostedCommands(access, sessionId, socket, sessionOverrides = {}) {
+  const sessionConfig = config.createSessionConfig(sessionOverrides);
   const router = registerBuiltins(new SessionCommandRouter({
     authorize: (principal, id) => access.authorize(principal, id),
-    prefix
+    prefix: () => config.PREFIX
   }));
 
   socket.ev.on('messages.upsert', async ({ type, messages = [] }) => {
@@ -27,13 +27,16 @@ export function attachHostedCommands(access, sessionId, socket) {
       const jid = key?.remoteJid;
       if (!key || key.fromMe || !jid || !/@(?:s\.whatsapp\.net|lid|g\.us)$/.test(jid)) continue;
       const text = extractText(item.message);
-      if (typeof text !== 'string' || !text.trim().startsWith(prefix)) continue;
+      if (typeof text !== 'string') continue;
       try {
-        await router.dispatch({
-          principal: sessionId,
-          sessionId,
-          text,
-          reply: response => socket.sendMessage(jid, { text: response }, { quoted: item })
+        await config.runWithSessionConfig(sessionConfig, async () => {
+          if (!text.trim().startsWith(config.PREFIX)) return;
+          await router.dispatch({
+            principal: sessionId,
+            sessionId,
+            text,
+            reply: response => socket.sendMessage(jid, { text: response }, { quoted: item })
+          });
         });
       } catch (error) {
         // Do not log message bodies, pairing data, or user content.
