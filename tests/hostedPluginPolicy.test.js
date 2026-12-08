@@ -4,7 +4,7 @@ import { HOSTED_PLUGIN_ALLOWLIST, isHostedPluginAllowed } from '../src/plugins/h
 
 test('hosted plugins use an explicit allowlist and exclude process restart', () => {
   assert.ok(HOSTED_PLUGIN_ALLOWLIST.length > 20);
-  assert.equal(isHostedPluginAllowed('ping.js'), true);
+  assert.equal(isHostedPluginAllowed('ping.js'), false);
   assert.equal(isHostedPluginAllowed('promote.js'), true);
   assert.equal(isHostedPluginAllowed('restart.js'), false);
   assert.equal(isHostedPluginAllowed('exit.js'), false);

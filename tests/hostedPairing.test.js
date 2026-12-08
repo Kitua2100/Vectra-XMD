@@ -19,6 +19,7 @@ test('hosted pairing isolates status and starts the linked session command route
     socketFactory: async id => {
       const socket = {
         ev: new EventEmitter(),
+        user: { id: '254700000099:1@s.whatsapp.net' },
         end: async () => {},
         requestPairingCode: async number => {
           assert.equal(number, '254712345678');
@@ -62,7 +63,7 @@ test('hosted pairing isolates status and starts the linked session command route
     const jid = '254712345678@s.whatsapp.net';
     const ping = fromMe => ({
       type: 'notify',
-      messages: [{ key: { remoteJid: jid, fromMe }, message: { conversation: '!ping' } }]
+      messages: [{ key: { remoteJid: jid, fromMe }, message: { conversation: '.ping' } }]
     });
     socket.ev.emit('messages.upsert', ping(false));
     socket.ev.emit('messages.upsert', ping(true));

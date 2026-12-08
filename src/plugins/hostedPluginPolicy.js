@@ -6,7 +6,7 @@ export const HOSTED_PLUGIN_ALLOWLIST = Object.freeze([
   'emojimix.js', 'fb-dl.js', 'fetch-vv.js', 'flirt.js', 'gemini.js',
   'gimage.js', 'gpt.js', 'hd.js', 'hidetag.js', 'imdb.js',
   'insta-dl.js', 'lyrics.js', 'main-menu.js', 'menu.js', 'mode.js',
-  'ping.js', 'play.js', 'play2.js', 'promote.js', 'qc.js',
+  'play.js', 'play2.js', 'promote.js', 'qc.js',
   'qrgenerater.js', 'readqr.js', 'remove.js', 'report.js',
   'romovebg.js', 'setdesc.js', 'setgroupname.js', 'setprefix.js',
   'sticker.js', 'tagall.js', 'take.js', 'gpinfo.js', 'githubstalk.js'

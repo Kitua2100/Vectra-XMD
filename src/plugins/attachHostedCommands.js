@@ -15,6 +15,10 @@ function extractText(message) {
 
 export function attachHostedCommands(access, sessionId, socket, sessionOverrides = {}) {
   const sessionConfig = config.createSessionConfig(sessionOverrides);
+  sessionConfig.HOSTED_SESSION = true;
+  sessionConfig.OWNER_NUMBER = typeof sessionOverrides.OWNER_NUMBER === 'string'
+    ? sessionOverrides.OWNER_NUMBER.replace(/[^0-9]/g, '')
+    : '';
   const router = registerBuiltins(new SessionCommandRouter({
     authorize: (principal, id) => access.authorize(principal, id),
     prefix: () => config.PREFIX

@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { HostedPairing } from './HostedPairing.js';
 import { attachLegacyPlugins } from '../plugins/attachLegacyPlugins.js';
+import { attachHostedCommands } from '../plugins/attachHostedCommands.js';
 import AuditLog from '../core/AuditLog.js';
 import SessionManager from '../core/SessionManager.js';
 import OwnershipStore from '../core/OwnershipStore.js';
@@ -38,6 +39,7 @@ export async function createMultiUserApp({
     onSocket(id, socket) {
       accessController.trackQR(id, socket);
       if (enableHostedPairing && id.startsWith('hosted_') && ownershipStore.getOwner(id) === id) {
+        attachHostedCommands(accessController, id, socket);
         attachLegacyPlugins(accessController, id, socket);
       }
     }
