@@ -1,6 +1,6 @@
 
 import axios from "axios";
-import yts from "yt-search";
+import { searchYouTube } from '../src/services/youtubeSearch.js';
 import config from "../config.cjs";
 import fs from "fs";
 import os from "os";
@@ -85,7 +85,7 @@ const play = async (m, gss) => {
     const query = args.join(" ");
     await m.reply(`🔍 *Searching:* ${query}`);
 
-    const search = await yts(query);
+    const search = await searchYouTube(query);
     const video = search?.videos?.[0];
     if (!video) return m.reply("❌ *No song found*");
 
