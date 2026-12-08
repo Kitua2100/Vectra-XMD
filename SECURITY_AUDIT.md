@@ -8,14 +8,15 @@ Lockfile: npm lockfile v3
 
 The first GitHub Actions `npm audit --json` run reported 66 findings:
 - 8 critical
-- 48 high
-- 10 moderate
+- 20 high
+- 12 moderate
+- 4 low
 
 The report grouped affected dependencies including Jimp 1.x and its legacy alias, the old request/unirest chain, axios copies pulled by legacy download/translation packages, adm-zip, pm2, node-cron, and several unmaintained direct dependencies.
 
 ## Remediation policy
 
-A non-forced `npm audit fix` was applied on the feature branch and the complete Node test suite passed before the compatible dependency changes were committed. No `--force` upgrade was used.
+A non-forced `npm audit fix` was applied on the feature branch. The complete Node test suite passed (111 tests) on the updated lockfile. No `--force` upgrade was used.
 
 Major-version migrations and removal/replacement of unmaintained packages remain gated on source-usage review and regression tests. Do not treat a successful test run as proof that the dependency audit is clean.
 
