@@ -1,5 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { SqliteSettingsStore } from '../src/storage/SqliteSettingsStore.js';
 import { SessionCommandRouter } from '../src/plugins/SessionCommandRouter.js';
 import { registerBuiltins } from '../src/plugins/registerBuiltins.js';
 const authorize = (user,session) => { if (user !== session) throw new Error('Access denied'); };
@@ -13,6 +17,22 @@ test('per-session disable is isolated',async()=>{
  const r=registerBuiltins(new SessionCommandRouter({authorize})); r.setEnabled('alice','alice','ping',false);
  assert.equal(await r.dispatch({principal:'alice',sessionId:'alice',text:'!ping',reply:()=>{}}),false);
  assert.equal(await r.dispatch({principal:'bob','sessionId':'bob',text:'!ping',reply:()=>{}}),true);
+});
+test('command enablement persists across router instances and remains session isolated', async t => {
+ const dir = await mkdtemp(path.join(tmpdir(), 'vectra-command-settings-'));
+ t.after(() => rm(dir, { recursive: true, force: true }));
+ const filePath = path.join(dir, 'settings.sqlite');
+ const firstStore = new SqliteSettingsStore({ filePath });
+ const first = registerBuiltins(new SessionCommandRouter({ authorize, settingsStore: firstStore }));
+ first.setEnabled('alice', 'alice', 'ping', false);
+ assert.equal(first.list('alice', 'alice').find(x => x.name === 'ping').enabled, false);
+ firstStore.close();
+
+ const secondStore = new SqliteSettingsStore({ filePath });
+ const second = registerBuiltins(new SessionCommandRouter({ authorize, settingsStore: secondStore }));
+ assert.equal(second.list('alice', 'alice').find(x => x.name === 'ping').enabled, false);
+ assert.equal(second.list('bob', 'bob').find(x => x.name === 'ping').enabled, true);
+ secondStore.close();
 });
 test('rejects unsafe command identifiers and oversized messages',async()=>{
  const r=new SessionCommandRouter({authorize,maxTextLength:10});
