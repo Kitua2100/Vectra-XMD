@@ -1,0 +1,36 @@
+# Include this snippet INSIDE the existing HTTPS server block for your domain.
+# It does not replace the server block or modify any existing Xray locations.
+# The Node service must listen only on 127.0.0.1:8787.
+#
+# Add deployment/nginx-pairing-rate-limit.example ONCE inside nginx's http {}
+# context before enabling the limit_req line below.
+
+location = /pair {
+    return 301 /pair/;
+}
+
+location = /pair/api/start {
+    limit_req zone=vectra_pair_requests burst=2 nodelay;
+    limit_req_status 429;
+    proxy_pass http://127.0.0.1:8787;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_connect_timeout 5s;
+    proxy_read_timeout 25s;
+    client_max_body_size 2k;
+}
+
+location ^~ /pair/ {
+    proxy_pass http://127.0.0.1:8787;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_connect_timeout 5s;
+    proxy_read_timeout 25s;
+    client_max_body_size 2k;
+}

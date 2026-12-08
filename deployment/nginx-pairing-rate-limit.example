@@ -1,0 +1,3 @@
+# Include this file from nginx's http {} context (Ubuntu commonly includes
+# /etc/nginx/conf.d/*.conf from inside http {}). Add it only once.
+limit_req_zone $binary_remote_addr zone=vectra_pair_requests:1m rate=3r/m;
