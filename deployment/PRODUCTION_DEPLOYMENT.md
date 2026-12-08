@@ -95,7 +95,7 @@ The example intentionally proxies only the hosted pairing page and its required 
 - Run `npm audit --omit=dev` and investigate every reported vulnerability.
 - Test the pairing flow with an account you own. Confirm the code/QR is visible only to the initiating browser and never appears in logs or another user's session.
 - Confirm a successful link survives a controlled service restart and that a second user cannot read, control, or revoke the first user's session.
-- Verify `!ping` and `!help` only. The hosted runtime currently does not provide the complete legacy plugin command set.
+- With the default prefix (`.`), verify `.ping` and `.help` only. If `PREFIX` is overridden in the environment, use that configured prefix instead. The hosted runtime currently does not provide the complete legacy plugin command set.
 - Review logs for secrets before sharing any output: `sudo journalctl -u vectra -n 100 --no-pager`.
 
 **Do not advertise this as a fully functional public multi-user bot yet.** The legacy plugin/message pipeline is not fully isolated per user, and real-world pairing, recovery, storage durability, backups, monitoring, load, and security review remain release gates. Baileys is an unofficial WhatsApp integration and may carry account/service risk; evaluate the official WhatsApp Business Platform for production use.

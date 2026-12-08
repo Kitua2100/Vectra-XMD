@@ -28,7 +28,7 @@ async function poll(ticket) {
     if (response.ok) {
       const result = await response.json();
       if (result.status === 'online') {
-        finish('Bot online. Send !ping in your WhatsApp self-chat to test it.');
+        finish('Bot online. Send .ping (the default prefix) in your WhatsApp self-chat to test it.');
         return;
       }
       if (result.status === 'expired') {
