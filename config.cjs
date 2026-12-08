@@ -1,11 +1,11 @@
-// config.cjs
-const fs = require("fs");
+// Configuration values are isolated per asynchronous session context.
+const { AsyncLocalStorage } = require("node:async_hooks");
 require("dotenv").config();
 
-const config = {
+const defaults = {
   SESSION_ID: process.env.SESSION_ID || "Your Session Id",
   PREFIX: process.env.PREFIX || '.',
-  AUTO_STATUS_SEEN: process.env.AUTO_STATUS_SEEN !== undefined ? process.env.AUTO_STATUS_SEEN === 'true' : true, 
+  AUTO_STATUS_SEEN: process.env.AUTO_STATUS_SEEN !== undefined ? process.env.AUTO_STATUS_SEEN === 'true' : true,
   AUTO_STATUS_REPLY: process.env.AUTO_STATUS_REPLY !== undefined ? process.env.AUTO_STATUS_REPLY === 'true' : true,
   STATUS_READ_MSG: process.env.STATUS_READ_MSG || '',
   AUTO_DL: process.env.AUTO_DL !== undefined ? process.env.AUTO_DL === 'true' : false,
@@ -14,9 +14,8 @@ const config = {
   AUTO_RECORDING: process.env.AUTO_RECORDING !== undefined ? process.env.AUTO_RECORDING === 'true' : false,
   ALWAYS_ONLINE: process.env.ALWAYS_ONLINE !== undefined ? process.env.ALWAYS_ONLINE === 'true' : false,
   AUTO_REACT: process.env.AUTO_REACT !== undefined ? process.env.AUTO_REACT === 'true' : false,
-  /*auto block only for 212 */
   AUTO_BLOCK: process.env.AUTO_BLOCK !== undefined ? process.env.AUTO_BLOCK === 'true' : true,
-  REJECT_CALL: process.env.REJECT_CALL !== undefined ? process.env.REJECT_CALL === 'true' : false, 
+  REJECT_CALL: process.env.REJECT_CALL !== undefined ? process.env.REJECT_CALL === 'true' : false,
   NOT_ALLOW: process.env.NOT_ALLOW !== undefined ? process.env.NOT_ALLOW === 'true' : true,
   MODE: process.env.MODE || "public",
   BOT_NAME: process.env.BOT_NAME || "Vectra",
@@ -25,9 +24,7 @@ const config = {
   OWNER_NAME: process.env.OWNER_NAME || "Vectra team",
   OWNER_NUMBER: process.env.OWNER_NUMBER || "0717640862",
   GEMINI_KEY: process.env.GEMINI_KEY || "",
-  WELCOME: process.env.WELCOME !== undefined ? process.env.WELCOME === 'true' : false, 
-  
-  // ========== GROUP & ADMIN FEATURES ==========
+  WELCOME: process.env.WELCOME !== undefined ? process.env.WELCOME === 'true' : false,
   ADMIN_LOG_GROUP: process.env.ADMIN_LOG_GROUP || "",
   NOTIFY_ADMIN_CHANGES: process.env.NOTIFY_ADMIN_CHANGES !== undefined ? process.env.NOTIFY_ADMIN_CHANGES === 'true' : true,
   SEND_RULES_DM: process.env.SEND_RULES_DM !== undefined ? process.env.SEND_RULES_DM === 'true' : false,
@@ -38,5 +35,52 @@ const config = {
   DEBUG_MODE: process.env.DEBUG_MODE !== undefined ? process.env.DEBUG_MODE === 'true' : false,
   LOG_ALL_EVENTS: process.env.LOG_ALL_EVENTS !== undefined ? process.env.LOG_ALL_EVENTS === 'true' : false,
 };
+
+const contexts = new AsyncLocalStorage();
+const helpers = {
+  createSessionConfig(overrides = {}) {
+    if (!overrides || typeof overrides !== 'object' || Array.isArray(overrides)) {
+      throw new TypeError('Session configuration must be an object');
+    }
+    const unknown = Object.keys(overrides).filter(key => !Object.hasOwn(defaults, key));
+    if (unknown.length) throw new Error(`Unknown session configuration: ${unknown.join(', ')}`);
+    return { ...defaults, ...overrides };
+  },
+  runWithSessionConfig(sessionConfig, callback) {
+    if (!sessionConfig || typeof sessionConfig !== 'object' || typeof callback !== 'function') {
+      throw new TypeError('A session configuration and callback are required');
+    }
+    const safeConfig = helpers.createSessionConfig(sessionConfig);
+    return contexts.run(safeConfig, callback);
+  },
+  getSessionConfig() {
+    return { ...(contexts.getStore() || defaults) };
+  },
+};
+
+const config = new Proxy(defaults, {
+  get(target, property) {
+    if (Object.hasOwn(helpers, property)) return helpers[property];
+    return Reflect.get(contexts.getStore() || target, property);
+  },
+  set(target, property, value) {
+    if (!Object.hasOwn(defaults, property)) throw new TypeError(`Unknown configuration key: ${String(property)}`);
+    return Reflect.set(contexts.getStore() || target, property, value);
+  },
+  ownKeys(target) {
+    return Reflect.ownKeys(contexts.getStore() || target);
+  },
+  getOwnPropertyDescriptor(target, property) {
+    const source = contexts.getStore() || target;
+    if (!Object.hasOwn(source, property)) return undefined;
+    return { configurable: true, enumerable: true, writable: true, value: source[property] };
+  },
+  defineProperty() {
+    throw new TypeError('Define configuration values through assignment');
+  },
+  deleteProperty() {
+    throw new TypeError('Configuration keys cannot be deleted');
+  },
+});
 
 module.exports = config;
