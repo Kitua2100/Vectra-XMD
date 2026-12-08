@@ -16,7 +16,7 @@ Do not expose port 8787 publicly.
 
 ## Prepare the host
 
-Install the reviewed repository revision into `/opt/vectra-xmd`, install production dependencies with `npm ci --omit=dev`, and copy the compatible Node 24 runtime to `/opt/vectra-runtime`. Create the service account and private directories:
+Install the reviewed repository revision into `/opt/vectra-xmd` and install production dependencies with `npm ci --omit=dev`. Copy the compatible Node 24 runtime from its current installation into `/opt/vectra-runtime`, preserving the runtime's directory layout. Do not point systemd at a Node binary beneath `/home`, because `ProtectHome=true` hides home directories from the service. Create the service account and private directories:
 
 ```sh
 sudo useradd --system --home /nonexistent --shell /usr/sbin/nologin vectra
@@ -46,10 +46,11 @@ server block** for your domain. Do not replace the server block: preserve
 existing Xray locations and TLS certificate directives. The snippet forwards
 only `/pair/` to the loopback service and leaves all other routes unchanged.
 
-For request throttling, add the documented `limit_req_zone` directive once
-inside Nginx's `http {}` context, then enable the matching `limit_req`
-directive inside the pairing start location. Do not put a zone declaration
-inside a `server {}` block.
+For request throttling, install `deployment/nginx-pairing-rate-limit.example`
+under `/etc/nginx/conf.d/` (Ubuntu includes this directory from inside
+`http {}`). The HTTPS location snippet already applies that zone only to
+`/pair/api/start`. Add the zone only once; never place it inside a
+`server {}` block.
 
 Validate before reloading:
 
