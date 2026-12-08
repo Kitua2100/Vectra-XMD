@@ -6,6 +6,9 @@ const cmd = m.body.startsWith(prefix) ? m.body.slice(prefix.length).split(' ')[0
 const text = m.body.slice(prefix.length + cmd.length).trim();
 
   if (cmd === 'restart') {
+    if (config.HOSTED_SESSION) {
+      return m.reply('Restart is disabled for hosted sessions. Please contact the Vectra platform administrator.');
+    }
     try {
       m.reply('Proses....')
      await process.exit()
