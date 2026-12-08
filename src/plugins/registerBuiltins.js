@@ -1,3 +1,6 @@
+import binary from '../../lib/binary.cjs';
+const { eBinary, dBinary } = binary;
+
 /** Safe session-aware built-ins. Legacy plugins are migrated only after isolation review. */
 export function registerBuiltins(router) {
   router.register('ping', async ({ reply }) => reply('pong'));
@@ -14,12 +17,26 @@ export function registerBuiltins(router) {
     '│ *GENERAL*',
     '│ !ping — Check bot response',
     '│ !alive — Bot uptime',
+    '│ !ebinary — Convert text to binary',
+    '│ !dbinary — Convert binary to text',
     '│ !help — Command help',
     '│ !menu — Show this menu',
     '*╰━━━━━━━━━━━━━━━━━━╯*',
     '',
     'More original Vectra features are being restored after session-isolation and security checks.'
   ].join('\\n')));
-  router.register('help', async ({ reply }) => reply('Commands currently enabled: !ping, !alive, !menu, !help'));
+  router.register('ebinary', async ({ args, reply }) => {
+    if (!args.trim()) return reply('Usage: !ebinary your text');
+    await reply(eBinary(args));
+  });
+  router.register('dbinary', async ({ args, reply }) => {
+    if (!args.trim()) return reply('Usage: !dbinary 01001000 01101001');
+    try {
+      await reply(dBinary(args));
+    } catch (error) {
+      await reply(error.message);
+    }
+  });
+  router.register('help', async ({ reply }) => reply('Commands currently enabled: !ping, !alive, !menu, !ebinary, !dbinary, !help'));
   return router;
 }
