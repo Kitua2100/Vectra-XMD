@@ -10,7 +10,7 @@ export function registerBuiltins(router) {
     const hours = Math.floor((uptime % 86400) / 3600);
     const minutes = Math.floor((uptime % 3600) / 60);
     const seconds = uptime % 60;
-    await reply(`*Vectra-XMD is online*\\nUptime: ${days}d ${hours}h ${minutes}m ${seconds}s`);
+    await reply(`*Vectra-XMD is online*\nUptime: ${days}d ${hours}h ${minutes}m ${seconds}s`);
   });
   router.register('menu', async ({ reply }) => reply([
     '*╭━━━〔 Vectra-XMD 〕━━━╮*',
@@ -24,7 +24,7 @@ export function registerBuiltins(router) {
     '*╰━━━━━━━━━━━━━━━━━━╯*',
     '',
     'More original Vectra features are being restored after session-isolation and security checks.'
-  ].join('\\n')));
+  ].join('\n')));
   router.register('ebinary', async ({ args, reply }) => {
     if (!args.trim()) return reply('Usage: !ebinary your text');
     await reply(eBinary(args));
