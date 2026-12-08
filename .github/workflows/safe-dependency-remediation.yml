@@ -6,6 +6,15 @@ on:
       - feature/restore-session-commands
     paths:
       - .github/workflows/safe-dependency-remediation.yml
+      - package.json
+      - package-lock.json
+      - src/services/youtubeSearch.js
+      - plugins/romovebg.js
+      - plugins/play.js
+      - plugins/play2.js
+      - plugins/song.js
+      - config.cjs
+      - tests/youtubeSearch.test.js
 
 permissions:
   contents: write
@@ -24,6 +33,8 @@ jobs:
         with:
           node-version: 24.22.3
           cache: npm
+      - name: Regenerate lockfile without running package scripts
+        run: npm install --package-lock-only --ignore-scripts
       - name: Install current locked dependencies
         run: npm ci
       - name: Apply non-breaking npm audit fixes only
