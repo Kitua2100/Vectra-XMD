@@ -43,3 +43,16 @@ test('hosted command listener cleanup removes listeners on explicit shutdown', (
   assert.equal(ev.listenerCount('messages.upsert'), 0);
   assert.equal(ev.listenerCount('connection.update'), 0);
 });
+
+test('hosted command listener extracts commands from captions and ephemeral messages', async () => {
+  const { ev, sent, cleanup } = fixture();
+  const listener = ev.listeners('messages.upsert')[0];
+  await listener({ type: 'notify', messages: [
+    { key: { fromMe: true, remoteJid: '123@s.whatsapp.net' }, message: { imageMessage: { caption: '.ping' } } },
+    { key: { fromMe: true, remoteJid: '123@s.whatsapp.net' }, message: { ephemeralMessage: { message: { extendedTextMessage: { text: '/ping' } } } } },
+    { key: { fromMe: true, remoteJid: '123@s.whatsapp.net' }, message: { buttonsResponseMessage: { selectedButtonId: '#ping' } } }
+  ] });
+  assert.equal(sent.length, 3);
+  assert.deepEqual(sent, Array.from({ length: 3 }, () => ({ jid: '123@s.whatsapp.net', message: { text: 'pong' } })));
+  cleanup();
+});
