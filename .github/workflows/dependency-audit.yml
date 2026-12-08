@@ -23,7 +23,7 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci
-      - name: Run npm security audit
+      - name: Run npm security audit (post-compatible-fix baseline)
         run: |
           npm audit --json > npm-audit.json || true
           node --input-type=commonjs <<'NODE'
