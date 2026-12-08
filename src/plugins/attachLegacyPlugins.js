@@ -8,6 +8,7 @@ const attachedSockets = new WeakSet();
 function bindAccountOwner(sessionConfig, socket) {
   const accountJid = socket.user?.id;
   // Never use the service-wide OWNER_NUMBER for a hosted user's session.
+  sessionConfig.HOSTED_SESSION = true;
   sessionConfig.OWNER_NUMBER = accountJid
     ? accountJid.split(':')[0].split('@')[0]
     : '';
