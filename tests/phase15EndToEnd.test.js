@@ -11,7 +11,10 @@ import createMultiUserApp from '../src/app/createMultiUserApp.js';
 test('end-to-end local API: login, ownership isolation, QR lifecycle, logout, restart', async t => {
   const privateDir = await mkdtemp(path.join(tmpdir(), 'vectra-phase15-'));
   let app;
-  t.after(async () => { if (app) await app.shutdown(); await rm(privateDir, { recursive: true, force: true }); });
+  t.after(async () => {
+    if (app) await app.shutdown();
+    await rm(privateDir, { recursive: true, force: true, maxRetries: 8, retryDelay: 100 });
+  });
   const owners = await new OwnershipStore({ filePath: path.join(privateDir, 'session-owners.json') }).load();
   await owners.assign('alice_phone', 'alice');
   await owners.assign('bob_phone', 'bob');
