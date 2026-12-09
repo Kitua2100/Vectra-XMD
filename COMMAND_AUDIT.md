@@ -21,12 +21,13 @@ These commands are native hosted handlers; they do not dynamically import legacy
 | `.ebinary`, `.dbinary` | Converts text to/from binary code points | Input length and Unicode range validated |
 | `.cal`, `.calc` | Evaluates basic arithmetic | Dedicated parser; no `eval` or `new Function`; expression and result bounds |
 | `.toqr` | Generates a QR PNG in the current chat | Input length limited; in-memory image generation |
+| `.autostatus`, `.autoview`, `.statusview` | Enables/disables automatic status viewing | Per-session preference is persisted; own statuses and duplicate status IDs are ignored |
 | `.ping` | Replies with message age in milliseconds when available | Only verified messages from the linked account |
 | `.help` | Lists commands registered in the active hosted router | Does not advertise unregistered legacy commands |
 | `.menu`, `.commands` | Aliases for the active command list | Generated from the router registry |
 | `.runtime`, `.uptime` | Reports service uptime | Uses process uptime only |
 | `.info` | Reports runtime, mode and active prefix | No secrets or session identifiers exposed |
-| `.setprefix` | Changes the active session's command prefix | Validates 1–4 non-whitespace characters; currently in-memory only, not restored after restart |
+| `.setprefix` | Changes the active session's command prefix | Validates 1–4 non-whitespace characters and persists per hosted session across restart |
 | `.gpinfo`, `.ginfo`, `.groupinfo` | Reports current group name, description, creation date, owner, member and admin counts | Group context required |
 | `.tagall` | Sends a visible member list with mentions | Bot must be a group admin |
 | `.hidetag` | Sends the supplied text while mentioning group members | Bot must be a group admin |
