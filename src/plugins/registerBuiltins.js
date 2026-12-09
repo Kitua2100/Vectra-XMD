@@ -1,17 +1,64 @@
+import config from '../../config.cjs';
+
 /** Safe, explicitly registered commands available to hosted sessions. */
 export function registerBuiltins(router) {
+  const prefix = () => typeof router.prefix === 'function' ? router.prefix() : router.prefix;
+  const uptime = () => {
+    const total = Math.floor(process.uptime());
+    const days = Math.floor(total / 86400);
+    const hours = Math.floor((total % 86400) / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    const seconds = total % 60;
+    return `${days}d ${hours}h ${minutes}m ${seconds}s`;
+  };
+
   router.register('ping', async ({ reply, latencyMs }) => {
     if (Number.isFinite(latencyMs) && latencyMs >= 0) {
       return reply(`Pong! ${Math.round(latencyMs)} ms`);
     }
     return reply('Pong!');
   });
-  router.register('help', async ({ principal, sessionId, reply }) => {
-    const prefix = typeof router.prefix === 'function' ? router.prefix() : router.prefix;
+
+  const help = async ({ principal, sessionId, reply }) => {
     const commands = router.list(principal, sessionId)
       .filter(command => command.enabled)
-      .map(command => `${prefix}${command.name}`);
-    return reply(`*VECTRA-XMD COMMANDS*\\n\\n${commands.join('  •  ')}\\n\\nGroup commands must be sent by the linked account in the target group. Vectra must be a group admin for moderation and tagging commands.`);
+      .map(command => `${prefix()}${command.name}`);
+    return reply(`*VECTRA-XMD COMMANDS*
+${commands.join('  •  ')}
+
+Group commands must be sent by the linked account in the target group. Vectra must be a group admin for moderation and tagging commands.`);
+  };
+  router.register('help', help);
+  router.register('menu', help);
+  router.register('commands', help);
+
+  router.register('alive', async ({ reply }) => reply(
+    `🤖 *Vectra-XMD is online*
+⏱️ Uptime: ${uptime()}
+⚙️ Mode: ${config.MODE}
+🔖 Prefix: ${prefix()}`
+  ));
+  const showUptime = async ({ reply }) => reply(`⏱️ *Vectra-XMD uptime:* ${uptime()}`);
+  router.register('uptime', showUptime);
+  router.register('runtime', showUptime);
+
+  router.register('info', async ({ reply }) => reply(
+    `*Vectra-XMD*
+Version: multi-user
+Runtime: Node.js ${process.versions.node}
+Uptime: ${uptime()}
+Mode: ${config.MODE}
+Prefix: ${prefix()}`
+  ));
+
+  router.register('setprefix', async ({ args, reply }) => {
+    const next = args.trim();
+    if (!next || next.length > 4 || [...next].some(character => character.trim() === '')) {
+      return reply(`Usage: ${prefix()}setprefix <1-4 non-space characters>`);
+    }
+    config.PREFIX = next;
+    return reply(`✅ Command prefix changed to: ${next}`);
   });
+
   return router;
 }
