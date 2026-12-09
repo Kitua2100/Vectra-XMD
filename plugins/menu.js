@@ -19,7 +19,7 @@ const aliases = new Set(['menu', 'help', 'list', 'fullmenu', 'menu2', 'listcmd']
 
 function getCommand(body, prefix) {
   if (typeof body !== 'string' || !body.startsWith(prefix)) return '';
-  return body.slice(prefix.length).trim().split(/\\s+/)[0]?.toLowerCase() || '';
+  return body.slice(prefix.length).trim().split(/\s+/)[0]?.toLowerCase() || '';
 }
 
 function formatUptime(totalSeconds) {
@@ -46,7 +46,7 @@ function renderCategory(category, available, prefix) {
     `╭━━〔 ${category.icon} *${category.title}* 〕`,
     ...commands.map((command, index) => `┃ ${index === commands.length - 1 ? '└' : '├'} ${prefix}${command}`),
     '╰━━━━━━━━━━━━━━━━'
-  ].join('\\n');
+  ].join('\n');
 }
 
 const menu = async (m, Matrix) => {
@@ -56,10 +56,10 @@ const menu = async (m, Matrix) => {
 
   const available = await getAvailableCommands();
   const sections = CATEGORIES.map(category => renderCategory(category, available, prefix)).filter(Boolean);
-  const userName = String(m.pushName || 'WhatsApp User').replace(/[\\r\\n]/g, ' ').slice(0, 60);
+  const userName = String(m.pushName || 'WhatsApp User').replace(/[\r\n]/g, ' ').slice(0, 60);
   const userNumber = String(m.sender || '').split('@')[0].split(':')[0] || 'Unavailable';
   const mode = Matrix.public === false || String(config.MODE).toLowerCase() === 'private' ? 'PRIVATE' : 'PUBLIC';
-  const owner = String(config.OWNER_NAME || 'Vectra-XMD Team').replace(/[\\r\\n]/g, ' ').slice(0, 60);
+  const owner = String(config.OWNER_NAME || 'Vectra-XMD Team').replace(/[\r\n]/g, ' ').slice(0, 60);
   const uptime = formatUptime(process.uptime());
 
   const caption = [
@@ -83,7 +83,7 @@ const menu = async (m, Matrix) => {
     '',
     '💡 _Tip: Send a command with its prefix to use it._',
     '*POWERED BY VECTRA-XMD*'
-  ].join('\\n');
+  ].join('\n');
 
   const quoted = { quoted: m };
   if (config.MENU_IMAGE && String(config.MENU_IMAGE).trim()) {
