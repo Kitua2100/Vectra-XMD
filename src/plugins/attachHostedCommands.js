@@ -105,8 +105,7 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
   const onMessagesUpsert = async ({ type, messages = [] } = {}) => {
     if (type !== 'notify' || !Array.isArray(messages)) return;
     for (const item of messages) {
-      // WhatsApp status updates arrive on the broadcast JID, not a normal chat.
-      // Respect this session's own toggle; never read the linked account's own status.
+      // Status updates are handled only in this session's async config context.
       if (item?.key?.remoteJid === 'status@broadcast') {
         await config.runWithSessionConfig(sessionConfig, async () => {
           const statusId = item.key.id;
@@ -125,6 +124,7 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
         });
         continue;
       }
+
       const context = getVerifiedCommandChat(item?.key, socket);
       if (!context) continue;
       const text = extractText(item.message);
@@ -143,7 +143,6 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
           });
         });
       } catch (error) {
-        // Do not log message bodies, pairing data, or user content.
         console.error('Hosted command failed:', error?.message || 'unknown error');
       }
     }
