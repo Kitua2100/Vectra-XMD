@@ -262,7 +262,7 @@ test('hosted group invite commands require admin and send/revoke scoped invite l
   };
 
   await emit('link-1', '.linkgc');
-  assert.match(sent[0][1].text, /https:\\/\\/chat\\.whatsapp\\.com\\/AbCd1234/);
+  assert.ok(sent[0][1].text.includes('https://chat.whatsapp.com/AbCd1234'));
   assert.equal(sent[0][0], groupJid);
 
   await emit('invite-1', '.invite 254712345678');
