@@ -22,21 +22,32 @@ export function registerBuiltins(router) {
   });
 
   const help = async ({ reply, principal, sessionId }) => reply(
-    `*Vectra-XMD commands*\\n${commandList(principal, sessionId)}\\n\\nUse ${prefix()}help for this list.`
+    `*Vectra-XMD commands*
+${commandList(principal, sessionId)}
+
+Use ${prefix()}help for this list.`
   );
   router.register('help', help);
   router.register('menu', help);
   router.register('commands', help);
 
   router.register('alive', async ({ reply }) => reply(
-    `🤖 *Vectra-XMD is online*\\n⏱️ Uptime: ${uptime()}\\n⚙️ Mode: ${config.MODE}\\n🔖 Prefix: ${prefix()}`
+    `🤖 *Vectra-XMD is online*
+⏱️ Uptime: ${uptime()}
+⚙️ Mode: ${config.MODE}
+🔖 Prefix: ${prefix()}`
   ));
   const showUptime = async ({ reply }) => reply(`⏱️ *Vectra-XMD uptime:* ${uptime()}`);
   router.register('uptime', showUptime);
   router.register('runtime', showUptime);
 
   router.register('info', async ({ reply }) => reply(
-    `*Vectra-XMD*\\nVersion: multi-user\\nRuntime: Node.js ${process.versions.node}\\nUptime: ${uptime()}\\nMode: ${config.MODE}\\nPrefix: ${prefix()}`
+    `*Vectra-XMD*
+Version: multi-user
+Runtime: Node.js ${process.versions.node}
+Uptime: ${uptime()}
+Mode: ${config.MODE}
+Prefix: ${prefix()}`
   ));
 
   router.register('setprefix', async ({ args, reply }) => {
