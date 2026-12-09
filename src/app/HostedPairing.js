@@ -12,26 +12,46 @@ function unavailable(message, status = 503) {
 }
 
 export class HostedPairing {
-  constructor({ access, authDir, now = Date.now }) {
+  constructor({ access, authDir, now = Date.now, logger = console }) {
     this.access = access;
     this.authDir = authDir;
     this.now = now;
+    this.logger = logger;
     this.requests = new Map();
     this.attempts = [];
   }
 
   async restore() {
+    const results = [];
     for (const { sessionId, principalId } of this.access.ownershipStore.list()) {
       if (!sessionId.startsWith(prefix) || sessionId !== principalId) continue;
-      const directory = path.join(this.authDir, sessionId);
-      const creds = await readFile(path.join(directory, 'creds.json'), 'utf8')
-        .catch(error => { if (error.code !== 'ENOENT') throw error; return '{}'; });
-      if (JSON.parse(creds).registered === true) {
-        await this.access.connect(sessionId, sessionId);
-      } else {
-        await this.release(sessionId);
+      try {
+        const directory = path.join(this.authDir, sessionId);
+        const creds = await readFile(path.join(directory, 'creds.json'), 'utf8')
+          .catch(error => { if (error.code !== 'ENOENT') throw error; return '{}'; });
+        if (JSON.parse(creds).registered === true) {
+          await this.access.connect(sessionId, sessionId);
+          results.push({ sessionId, status: 'started' });
+        } else {
+          await this.release(sessionId);
+          results.push({ sessionId, status: 'released' });
+        }
+      } catch (error) {
+        // One stale or temporarily unreachable WhatsApp account must not prevent
+        // the management API and other hosted accounts from starting.
+        try {
+          if (this.access.sessions.getSession(sessionId)) {
+            this.access.sessions.updateStatus(sessionId, 'error');
+          }
+        } catch { /* the session may already have been released */ }
+        this.logger.warn?.('Hosted session restore failed', {
+          sessionId,
+          message: typeof error?.message === 'string' ? error.message.slice(0, 160) : 'unknown error'
+        });
+        results.push({ sessionId, status: 'error' });
       }
     }
+    return results;
   }
 
   async start(phone) {
