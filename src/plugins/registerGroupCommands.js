@@ -183,22 +183,35 @@ export function registerGroupCommands(router, socket) {
   router.register('linkgc', sendGroupLink);
   router.register('grouplink', sendGroupLink);
 
-  const sendInviteToNumber = async ({ chatJid, args, reply }) => {
+  const sendInvite = async ({ chatJid, args, reply }, { allowGroupShare = false } = {}) => {
     try {
       const metadata = await getGroupContext(socket, chatJid);
       const number = args.trim().replace(/^\+/, '');
-      if (!/^[1-9]\d{7,14}$/.test(number)) {
-        throw new Error('Usage: .invite 254712345678 (include country code, digits only).');
+      if (number && !/^[1-9]\d{7,14}$/.test(number)) {
+        throw new Error('Usage: .invite [254712345678] (include country code, digits only).');
+      }
+      if (!number && !allowGroupShare) {
+        throw new Error('Usage: .add 254712345678 (include country code, digits only). Use .invite to share the link in this group.');
       }
       if (Date.now() - lastInviteAt < 15_000) {
         throw new Error('Please wait 15 seconds before sending another group invitation.');
       }
+      if (typeof socket.groupInviteCode !== 'function') throw new Error('WhatsApp invite links are unavailable.');
       const code = await socket.groupInviteCode(chatJid);
       if (typeof code !== 'string' || !/^[A-Za-z0-9_-]{8,64}$/.test(code)) throw new Error('WhatsApp returned an invalid group invite link.');
+      const link = 'https://chat.whatsapp.com/' + code;
+      if (!number) {
+        await socket.sendMessage(chatJid, {
+          text: link + '\n\n*Group:* ' + (metadata.subject || 'WhatsApp group')
+        });
+        lastInviteAt = Date.now();
+        await reply('Group invite link shared in this group.');
+        return;
+      }
       const targetJid = number + '@s.whatsapp.net';
       await socket.sendMessage(targetJid, {
         text: 'You have been invited to join "' + (metadata.subject || 'a WhatsApp group') +
-          '".\n\nJoin using this link: https://chat.whatsapp.com/' + code
+          '".\n\nJoin using this link: ' + link
       });
       lastInviteAt = Date.now();
       await reply('Group invitation sent to +' + number + '.');
@@ -206,8 +219,8 @@ export function registerGroupCommands(router, socket) {
       await reply(error.message || 'Unable to send the group invitation.');
     }
   };
-  router.register('invite', sendInviteToNumber);
-  router.register('add', sendInviteToNumber);
+  router.register('invite', context => sendInvite(context, { allowGroupShare: true }));
+  router.register('add', context => sendInvite(context));
 
   const revokeGroupLink = async ({ chatJid, reply }) => {
     try {
