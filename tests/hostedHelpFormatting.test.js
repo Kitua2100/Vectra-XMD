@@ -26,9 +26,10 @@ test('help, menu and commands display each command on its own line', async () =>
       reply: async message => { output = message; }
     });
 
-    assert.match(output, /\*VECTRA-XMD COMMANDS\*/);
-    assert.match(output, /• \.ping\n• \.join\n• \.exit/);
+    assert.match(output, /\\*VECTRA-XMD COMMANDS\\*/);
+    assert.match(output, /• \\.ping\\n• \\.join\\n• \\.exit/);
     assert.doesNotMatch(output, /disabled-command/);
-    assert.doesNotMatch(output, /\.ping\s+•\s+\.join/);
+    // Only horizontal whitespace should count as same-line spacing.
+    assert.doesNotMatch(output, /\\.ping[ \\t]+•[ \\t]+\\.join/);
   }
 });
