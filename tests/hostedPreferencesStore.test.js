@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import HostedPreferencesStore from '../src/core/HostedPreferencesStore.js';
+
+test('hosted preferences survive reload and remain session-scoped', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'vectra-preferences-'));
+  const filePath = path.join(directory, 'hosted-preferences.json');
+  try {
+    const first = await new HostedPreferencesStore({ filePath }).load();
+    assert.deepEqual(first.get('hosted_alice'), { AUTO_STATUS_SEEN: true });
+    await first.set('hosted_alice', 'AUTO_STATUS_SEEN', false);
+    await first.set('hosted_alice', 'PREFIX', '!');
+    assert.deepEqual(first.get('hosted_alice'), { AUTO_STATUS_SEEN: false, PREFIX: '!' });
+    assert.deepEqual(first.get('hosted_bob'), { AUTO_STATUS_SEEN: true });
+
+    const restored = await new HostedPreferencesStore({ filePath }).load();
+    assert.deepEqual(restored.get('hosted_alice'), { AUTO_STATUS_SEEN: false, PREFIX: '!' });
+    assert.deepEqual(restored.get('hosted_bob'), { AUTO_STATUS_SEEN: true });
+    const mode = (await fs.stat(filePath)).mode & 0o777;
+    assert.equal(mode, 0o600);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});

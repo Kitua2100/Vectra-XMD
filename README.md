@@ -61,7 +61,7 @@ directories private.
 ## Run tests
 
 ```sh
-node --test tests/*.test.js
+npm test
 ```
 
 ## Host a shareable pairing page
@@ -69,10 +69,25 @@ node --test tests/*.test.js
 The hosted pairing flow is opt-in. It creates an isolated session for each
 successful link and keeps its credentials on your server. Users enter their
 phone number at the pairing URL, confirm the code in WhatsApp, and can test
-their bot with `.ping` in their WhatsApp self-chat. The hosted runtime
-intentionally uses only the isolated built-in command router and currently
-supports `.ping` and `.help` (or the configured prefix). Legacy plugins are
-not loaded into hosted sessions.
+their bot with commands sent from the linked WhatsApp account. The hosted
+runtime uses an isolated, explicitly registered command router; legacy plugins
+are not loaded into hosted sessions.
+
+Available hosted commands (replace the dot with your configured prefix):
+
+- **General:** `.ping`, `.help`, `.menu`, `.commands`, `.alive`, `.uptime`, `.runtime`, `.info`, `.setprefix <prefix>`, `.autostatus on|off` (aliases: `.autoview`, `.statusview`).
+- **Utilities:** `.cal`, `.calc`, `.ebinary`, `.dbinary`, `.toqr`, `.readqr`.
+- **Group information:** `.gpinfo`, `.ginfo`, `.groupinfo`.
+- **Group administration:** `.tagall`, `.hidetag <message>`,
+  `.promote`, `.admin`, `.demote`, `.unadmin`, `.kick`, `.remove`,
+  `.linkgc`, `.grouplink`, `.invite`, `.add`, `.revoke`,
+  `.setdesc <description>`, `.setgroupname <name>`.
+
+Automatic status viewing is enabled by default for hosted sessions. Use `.autostatus off` to stop marking contacts' WhatsApp statuses as viewed, and `.autostatus on` to enable it again. This preference is saved per hosted session and restored after reconnects and service restarts.
+
+Commands in private chats must be sent by the linked account to its own
+self-chat. Group commands must be sent by the linked account in the target
+group. Vectra must be a group admin for moderation, tagging and group settings changes.
 
 Set `VECTRA_HOSTED_PAIRING=1` on the management process and run it as a
 persistent service. Use [the pairing-only Nginx example](deployment/nginx-pairing.conf.example)

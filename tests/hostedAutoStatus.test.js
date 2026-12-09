@@ -1,0 +1,97 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
+import { attachHostedCommands } from '../src/plugins/attachHostedCommands.js';
+
+const authorize = (principal, sessionId) => {
+  if (principal !== sessionId) throw new Error('Access denied');
+};
+const flush = () => new Promise(resolve => setImmediate(resolve));
+
+function makeSocket(id, options = {}) {
+  const ev = new EventEmitter();
+  const reads = [];
+  const sent = [];
+  const jid = `25470000000${id === 'alice' ? '1' : '2'}@s.whatsapp.net`;
+  const socket = {
+    ev,
+    user: { id: jid },
+    sendMessage: async (...args) => sent.push(args),
+    readMessages: async keys => reads.push(...keys)
+  };
+  attachHostedCommands({ authorize }, id, socket, options.preferences ?? {}, options);
+  return { ev, reads, sent, jid };
+}
+
+async function command(session, text) {
+  session.ev.emit('messages.upsert', { type: 'notify', messages: [{
+    key: { remoteJid: session.jid, fromMe: true, id: `cmd-${text}` },
+    message: { conversation: text }
+  }] });
+  await flush();
+}
+
+async function status(session, id, fromMe = false) {
+  const key = { remoteJid: 'status@broadcast', participant: '254700000099@s.whatsapp.net', fromMe, id };
+  session.ev.emit('messages.upsert', { type: 'notify', messages: [{ key, message: { imageMessage: {} } }] });
+  await flush();
+  return key;
+}
+
+test('auto-view status is enabled by default and reads each incoming status only once', async () => {
+  const session = makeSocket('alice');
+  const key = await status(session, 'status-1');
+  await status(session, 'status-1');
+  assert.equal(session.reads.length, 1);
+  assert.deepEqual(session.reads[0], key);
+});
+
+test('autostatus off disables status viewing and on enables it immediately', async () => {
+  const session = makeSocket('alice');
+  await command(session, '.autostatus off');
+  assert.match(session.sent[0][1].text, /now OFF/);
+  await status(session, 'status-off');
+  assert.equal(session.reads.length, 0);
+
+  await command(session, '.autostatus on');
+  assert.match(session.sent[1][1].text, /now ON/);
+  const key = await status(session, 'status-on');
+  assert.equal(session.reads.length, 1);
+  assert.deepEqual(session.reads[0], key);
+});
+
+test('auto-view status preference is isolated between hosted sessions', async () => {
+  const alice = makeSocket('alice');
+  const bob = makeSocket('bob');
+  await command(alice, '.autostatus off');
+  await status(alice, 'alice-status');
+  const bobKey = await status(bob, 'bob-status');
+  assert.equal(alice.reads.length, 0);
+  assert.equal(bob.reads.length, 1);
+  assert.deepEqual(bob.reads[0], bobKey);
+});
+
+test('auto-view status never marks the linked account own status as seen', async () => {
+  const session = makeSocket('alice');
+  await status(session, 'own-status', true);
+  assert.equal(session.reads.length, 0);
+});
+
+test('autostatus requires an explicit on or off argument', async () => {
+  const session = makeSocket('alice');
+  await command(session, '.autostatus');
+  assert.match(session.sent[0][1].text, /Usage:/);
+  assert.match(session.sent[0][1].text, /Current auto-view status: ON/);
+  assert.ok(session.sent[0][1].text.includes('.autostatus on|off'));
+});
+
+test('auto-status command persists the preference through its storage callback', async () => {
+  const saved = [];
+  const session = makeSocket('alice', {
+    onPreferenceChange: async (key, value) => saved.push([key, value])
+  });
+  await command(session, '.autostatus off');
+  assert.deepEqual(saved, [['AUTO_STATUS_SEEN', false]]);
+  await command(session, '.autostatus on');
+  assert.deepEqual(saved, [['AUTO_STATUS_SEEN', false], ['AUTO_STATUS_SEEN', true]]);
+});
