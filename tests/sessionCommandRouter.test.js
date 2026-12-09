@@ -19,3 +19,13 @@ test('rejects unsafe command identifiers and oversized messages',async()=>{
  assert.throws(()=>r.register('../bad',()=>{}));
  assert.equal(await r.dispatch({principal:'alice',sessionId:'alice',text:'!ping too long',reply:()=>{}}),false);
 });
+
+test('forwards message latency metadata to command handlers', async () => {
+ const r=registerBuiltins(new SessionCommandRouter({authorize}));
+ let out='';
+ assert.equal(await r.dispatch({
+  principal:'alice',sessionId:'alice',text:'!ping',latencyMs:42,
+  reply:x=>{out=x}
+ }),true);
+ assert.equal(out,'Pong! 42 ms');
+});
