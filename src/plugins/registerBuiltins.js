@@ -56,7 +56,14 @@ Prefix: ${prefix()}`
     if (!next || next.length > 4 || [...next].some(character => character.trim() === '')) {
       return reply(`Usage: ${prefix()}setprefix <1-4 non-space characters>`);
     }
+    const previous = config.PREFIX;
     config.PREFIX = next;
+    try {
+      await onPreferenceChange?.('PREFIX', next);
+    } catch {
+      config.PREFIX = previous;
+      return reply('Unable to save the new prefix. Your previous prefix has been restored.');
+    }
     return reply(`✅ Command prefix changed to: ${next}`);
   });
 
