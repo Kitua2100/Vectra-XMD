@@ -14,6 +14,8 @@ function setup() {
       const socket = { ev, authState: { creds: { registered: false } },
         requestPairingCode: async () => '12345678', end: async () => {} };
       sockets.set(id, socket);
+      // Model Baileys' initial QR challenge after connection listeners attach.
+      setTimeout(() => ev.emit('connection.update', { qr: 'test-qr' }), 0);
       return { sessionId: id, status: 'connecting' };
     },
     getSocket: id => sockets.get(id),
