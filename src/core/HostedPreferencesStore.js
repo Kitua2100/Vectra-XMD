@@ -9,7 +9,7 @@ function validPrefix(value) {
 }
 
 function validOwnerNumber(value) {
-  return typeof value === 'string' && /^[1-9]\\d{7,14}$/.test(value);
+  return typeof value === 'string' && /^[1-9]\d{7,14}$/.test(value);
 }
 
 /** Private, atomic per-hosted-session preferences. */
