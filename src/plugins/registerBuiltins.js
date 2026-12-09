@@ -22,9 +22,9 @@ export function registerBuiltins(router, { onPreferenceChange } = {}) {
   const help = async ({ principal, sessionId, reply }) => {
     const commands = router.list(principal, sessionId)
       .filter(command => command.enabled)
-      .map(command => `${prefix()}${command.name}`);
+      .map(command => `• ${prefix()}${command.name}`);
     return reply(`*VECTRA-XMD COMMANDS*
-${commands.join('  •  ')}
+${commands.join('\n')}
 
 Group commands must be sent by the linked account in the target group. Vectra must be a group admin for moderation and tagging commands.`);
   };
