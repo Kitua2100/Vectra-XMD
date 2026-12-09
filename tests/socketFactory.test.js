@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
+import { Browsers } from "@whiskeysockets/baileys";
 
 import SocketFactory from "../src/whatsapp/SocketFactory.js";
 
@@ -8,7 +9,8 @@ function createEnvironment({
   getWhatsAppVersion = async () => ({
     version: [2, 3000, 1056658690],
     isLatest: true
-  })
+  }),
+  browser = null
 } = {}) {
   const events = new EventEmitter();
 
@@ -55,7 +57,7 @@ function createEnvironment({
     authStore,
     makeSocket,
     getWhatsAppVersion,
-    browser: ["Vectra-XMD", "Chrome", "1.0"],
+    ...(browser ? { browser } : {}),
     logger: {
       error() {}
     }
@@ -77,6 +79,12 @@ test("creates a WhatsApp socket using the live WhatsApp Web version", async () =
 
   assert.equal(typeof socket.end, "function");
   assert.deepEqual(env.getConfig().version, [2, 3000, 1056658690]);
+});
+
+test("uses a standard browser identity for WhatsApp pairing", async () => {
+  const env = createEnvironment();
+  await env.factory.create("user1");
+  assert.deepEqual(env.getConfig().browser, Browsers.ubuntu("Chrome"));
 });
 
 test("loads authentication state", async () => {
