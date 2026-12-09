@@ -53,7 +53,7 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
     for (const item of messages) {
       const key = item?.key;
       const jid = key?.remoteJid;
-      if (!key || !jid || !/@(?:s\\.whatsapp\\.net|lid|g\\.us)$/.test(jid) ||
+      if (!key || !jid || !/@(?:s\.whatsapp\.net|lid|g\.us)$/.test(jid) ||
           !isAllowedMessage(key, socket)) continue;
       const text = extractText(item.message);
       if (typeof text !== 'string') continue;
