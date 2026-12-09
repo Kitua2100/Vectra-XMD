@@ -35,7 +35,9 @@ jobs:
           failed=0
           for file in tests/*.test.js; do
             echo "===== TEST FILE: $file ====="
-            if ! timeout --signal=TERM --kill-after=5s 60s node --test "$file"; then
+            if timeout --signal=TERM --kill-after=5s 60s node --test "$file"; then
+              :
+            else
               code=$?
               echo "===== FAILED OR TIMED OUT: $file (exit $code) ====="
               failed=1
