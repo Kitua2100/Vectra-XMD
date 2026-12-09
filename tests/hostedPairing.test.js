@@ -83,7 +83,7 @@ test('hosted pairing isolates status and starts the linked session command route
       ]
     });
     await new Promise(resolve => setImmediate(resolve));
-    assert.deepEqual(replies, [[selfJid, { text: 'pong' }]]);
+    assert.deepEqual(replies, [[selfJid, { text: 'Pong!' }]]);
 
     await mkdir(path.join(authDir, id), { recursive: true });
     await writeFile(path.join(authDir, id, 'creds.json'), '{"registered":true}');
