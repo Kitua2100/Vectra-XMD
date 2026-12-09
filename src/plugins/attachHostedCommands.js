@@ -198,13 +198,14 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
   };
 
   const onConnectionUpdate = update => {
-    if (update?.connection === 'open' && config.ALWAYS_ONLINE === true &&
-        typeof socket.sendPresenceUpdate === 'function') {
-      void config.runWithSessionConfig(sessionConfig, () =>
-        socket.sendPresenceUpdate('available').catch(error =>
+    if (update?.connection === 'open' && typeof socket.sendPresenceUpdate === 'function') {
+      // Read the preference inside this socket's async session context.
+      void config.runWithSessionConfig(sessionConfig, () => {
+        if (config.ALWAYS_ONLINE !== true) return;
+        return socket.sendPresenceUpdate('available').catch(error =>
           console.error('Hosted always-online presence failed:', error?.message || 'unknown error')
-        )
-      );
+        );
+      });
     }
     if (update?.connection !== 'close') return;
     removeListener(socket.ev, 'messages.upsert', onMessagesUpsert);
