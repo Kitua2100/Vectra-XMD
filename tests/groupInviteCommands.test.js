@@ -52,3 +52,76 @@ test('.add still requires a valid phone number', async () => {
   assert.equal(sent.length, 0);
   assert.match(replies[0], /Usage: \.add 254712345678/);
 });
+
+
+test('.join accepts a WhatsApp invite URL only from self-chat', async () => {
+  const handlers = new Map();
+  const replies = [];
+  const joined = [];
+  const socket = {
+    user: { id: '254700000000@s.whatsapp.net' },
+    groupAcceptInvite: async code => { joined.push(code); return '123456789@g.us'; }
+  };
+  registerGroupCommands({ register: (name, handler) => handlers.set(name, handler) }, socket);
+  await handlers.get('join')({
+    chatJid: '254700000000@s.whatsapp.net',
+    args: 'https://chat.whatsapp.com/ABCDEFGH',
+    reply: async message => replies.push(message)
+  });
+  assert.deepEqual(joined, ['ABCDEFGH']);
+  assert.deepEqual(replies, ['Vectra successfully joined the group.']);
+});
+
+test('.join rejects group-chat invocation and malformed invite links', async () => {
+  const handlers = new Map();
+  const replies = [];
+  let joined = false;
+  const socket = {
+    user: { id: '254700000000@s.whatsapp.net' },
+    groupAcceptInvite: async () => { joined = true; return '123456789@g.us'; }
+  };
+  registerGroupCommands({ register: (name, handler) => handlers.set(name, handler) }, socket);
+  await handlers.get('join')({
+    chatJid: '123456789@g.us',
+    args: 'https://chat.whatsapp.com/ABCDEFGH',
+    reply: async message => replies.push(message)
+  });
+  await handlers.get('join')({
+    chatJid: '254700000000@s.whatsapp.net',
+    args: 'https://example.com/ABCDEFGH',
+    reply: async message => replies.push(message)
+  });
+  assert.equal(joined, false);
+  assert.match(replies[0], /self-chat/);
+  assert.match(replies[1], /valid https:\/\/chat\.whatsapp\.com/);
+});
+
+test('.exit leaves only the current group', async () => {
+  const handlers = new Map();
+  const replies = [];
+  const left = [];
+  const socket = { groupLeave: async jid => left.push(jid) };
+  registerGroupCommands({ register: (name, handler) => handlers.set(name, handler) }, socket);
+  await handlers.get('exit')({
+    chatJid: '123456789@g.us',
+    args: '',
+    reply: async message => replies.push(message)
+  });
+  assert.deepEqual(left, ['123456789@g.us']);
+  assert.deepEqual(replies, ['Vectra has left this group.']);
+});
+
+test('.exit outside a group does not call WhatsApp groupLeave', async () => {
+  const handlers = new Map();
+  const replies = [];
+  let left = false;
+  const socket = { groupLeave: async () => { left = true; } };
+  registerGroupCommands({ register: (name, handler) => handlers.set(name, handler) }, socket);
+  await handlers.get('exit')({
+    chatJid: '254700000000@s.whatsapp.net',
+    args: '',
+    reply: async message => replies.push(message)
+  });
+  assert.equal(left, false);
+  assert.match(replies[0], /inside the WhatsApp group/);
+});
