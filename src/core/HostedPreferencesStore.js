@@ -39,8 +39,8 @@ export class HostedPreferencesStore {
     for (const [sessionId, value] of Object.entries(data.preferences)) {
       this.validateId(sessionId);
       if (!value || typeof value !== 'object' || Array.isArray(value) ||
-          Object.keys(value).some(key => !['AUTO_STATUS_SEEN', 'PREFIX'].includes(key)) ||
-          (value.AUTO_STATUS_SEEN !== undefined && typeof value.AUTO_STATUS_SEEN !== 'boolean') ||
+          Object.keys(value).some(key => !['AUTO_STATUS_SEEN', 'AUTO_READ', 'PREFIX'].includes(key)) ||
+          (value.AUTO_STATUS_SEEN !== undefined && typeof value.AUTO_STATUS_SEEN !== 'boolean') ||\n          (value.AUTO_READ !== undefined && typeof value.AUTO_READ !== 'boolean') ||
           (value.PREFIX !== undefined && !validPrefix(value.PREFIX))) {
         throw new Error('Invalid hosted session preferences');
       }
@@ -66,7 +66,7 @@ export class HostedPreferencesStore {
     this.validateId(sessionId);
     const saved = this.preferences.get(sessionId) ?? {};
     return {
-      AUTO_STATUS_SEEN: saved.AUTO_STATUS_SEEN ?? true,
+      AUTO_STATUS_SEEN: saved.AUTO_STATUS_SEEN ?? true,\n      AUTO_READ: saved.AUTO_READ ?? false,
       ...(saved.PREFIX === undefined ? {} : { PREFIX: saved.PREFIX })
     };
   }
