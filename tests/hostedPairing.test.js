@@ -28,6 +28,8 @@ test('hosted pairing isolates status and starts the linked session command route
         sendMessage: async (jid, message) => replies.push([jid, message])
       };
       sockets.set(id, socket);
+      // Model Baileys' initial QR challenge after connection listeners attach.
+      setTimeout(() => socket.ev.emit('connection.update', { qr: 'test-qr' }), 0);
       return socket;
     }
   };
