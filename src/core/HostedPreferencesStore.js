@@ -39,11 +39,12 @@ export class HostedPreferencesStore {
     for (const [sessionId, value] of Object.entries(data.preferences)) {
       this.validateId(sessionId);
       if (!value || typeof value !== 'object' || Array.isArray(value) ||
-          Object.keys(value).some(key => !['AUTO_STATUS_SEEN', 'AUTO_READ', 'ALWAYS_ONLINE', 'AUTO_TYPING', 'AUTO_RECORDING', 'AUTO_REACT', 'REJECT_CALL', 'PREFIX'].includes(key)) ||
+          Object.keys(value).some(key => !['AUTO_STATUS_SEEN', 'AUTO_READ', 'ALWAYS_ONLINE', 'AUTO_TYPING', 'AUTO_RECORDING', 'AUTO_REACT', 'REJECT_CALL', 'PREFIX', 'MODE'].includes(key)) ||
           (value.AUTO_STATUS_SEEN !== undefined && typeof value.AUTO_STATUS_SEEN !== 'boolean') ||
           (value.AUTO_READ !== undefined && typeof value.AUTO_READ !== 'boolean') ||
           ['ALWAYS_ONLINE', 'AUTO_TYPING', 'AUTO_RECORDING', 'AUTO_REACT', 'REJECT_CALL'].some(key => value[key] !== undefined && typeof value[key] !== 'boolean') ||
-          (value.PREFIX !== undefined && !validPrefix(value.PREFIX))) {
+          (value.PREFIX !== undefined && !validPrefix(value.PREFIX)) ||
+          (value.MODE !== undefined && !['private', 'public'].includes(value.MODE))) {
         throw new Error('Invalid hosted session preferences');
       }
       next.set(sessionId, { ...value });
@@ -75,6 +76,7 @@ export class HostedPreferencesStore {
       AUTO_RECORDING: saved.AUTO_RECORDING ?? false,
       AUTO_REACT: saved.AUTO_REACT ?? false,
       REJECT_CALL: saved.REJECT_CALL ?? false,
+      MODE: saved.MODE ?? 'private',
       ...(saved.PREFIX === undefined ? {} : { PREFIX: saved.PREFIX })
     };
   }
@@ -84,7 +86,8 @@ export class HostedPreferencesStore {
     this.validateId(sessionId);
     const valid = ['AUTO_STATUS_SEEN', 'AUTO_READ', 'ALWAYS_ONLINE', 'AUTO_TYPING', 'AUTO_RECORDING', 'AUTO_REACT', 'REJECT_CALL'].includes(key)
       ? typeof value === 'boolean'
-      : key === 'PREFIX' && validPrefix(value);
+      : key === 'PREFIX' ? validPrefix(value)
+      : key === 'MODE' && ['private', 'public'].includes(value);
     if (!valid) throw new Error('Unsupported hosted preference');
 
     const operation = this.queue.catch(() => {}).then(async () => {

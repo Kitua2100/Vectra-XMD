@@ -42,6 +42,45 @@ test('hosted automation applies typing, recording, reaction and online presence 
   assert.ok(sent.some(([, payload]) => payload.react?.text === '🤖'));
 });
 
+test('private mode blocks group commands and group automations; public mode keeps commands owner-only', async () => {
+  const ev = new EventEmitter();
+  const sent = [];
+  const presence = [];
+  const ownJid = '254700000000@s.whatsapp.net';
+  const groupJid = '120363000000000000@g.us';
+  const socket = {
+    ev,
+    user: { id: ownJid },
+    sendMessage: async (...args) => sent.push(args),
+    sendPresenceUpdate: async (...args) => presence.push(args)
+  };
+  attachHostedCommands({ authorize }, 'mode-session', socket, {
+    MODE: 'private',
+    AUTO_REACT: true,
+    AUTO_TYPING: true
+  });
+  const emit = async (key, text = 'hello') => {
+    ev.emit('messages.upsert', { type: 'notify', messages: [{
+      key,
+      message: { conversation: text }
+    }] });
+    await flush();
+  };
+
+  await emit({ remoteJid: groupJid, participant: ownJid, fromMe: true, id: 'private-group-command' }, '.ping');
+  await emit({ remoteJid: groupJid, participant: '254700000001@s.whatsapp.net', fromMe: false, id: 'group-message' });
+  assert.equal(sent.length, 0);
+  assert.equal(presence.length, 0);
+
+  await emit({ remoteJid: ownJid, fromMe: true, id: 'switch-mode' }, '.mode public');
+  assert.match(sent.at(-1)[1].text, /PUBLIC/);
+  await emit({ remoteJid: groupJid, participant: ownJid, fromMe: true, id: 'public-group-command' }, '.ping');
+  assert.match(sent.at(-1)[1].text, /Pong/);
+  await emit({ remoteJid: groupJid, participant: '254700000001@s.whatsapp.net', fromMe: false, id: 'untrusted-group-message' }, '.ping');
+  assert.equal(sent.filter(([, payload]) => /Pong/.test(payload.text || '')).length, 1);
+  assert.ok(sent.some(([, payload]) => payload.react?.text === '🤖'));
+});
+
 test('hosted anti-call rejects call offers only when enabled and detaches on close', async () => {
   const ev = new EventEmitter();
   const rejected = [];
