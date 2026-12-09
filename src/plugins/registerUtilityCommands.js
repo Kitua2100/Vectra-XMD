@@ -152,4 +152,5 @@ export function registerUtilityCommands(router, socket) {
       await reply('Unable to generate the QR code.');
     }
   });
+  return router;
 }
