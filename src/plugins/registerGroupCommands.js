@@ -90,19 +90,20 @@ function formatDate(timestamp) {
 export function registerGroupCommands(router, socket) {
   const groupInfo = async ({ chatJid, reply }) => {
     try {
+      if (typeof chatJid !== 'string' || !chatJid.endsWith('@g.us')) throw new Error('Use .gpinfo inside a WhatsApp group.');
       const metadata = await socket.groupMetadata(chatJid);
       if (!Array.isArray(metadata?.participants)) throw new Error('WhatsApp returned invalid group information.');
       const admins = metadata.participants.filter(isAdmin);
       const owner = metadata.owner ? metadata.owner.split('@')[0] : 'Unknown';
       const description = metadata.desc?.trim() || 'No description';
-      await reply(
-        `*GROUP INFORMATION*\\n\\n*Name:* ${metadata.subject || 'Unknown'}\\n*Group ID:* ${chatJid}\\n*Description:* ${description}\\n*Created:* ${formatDate(metadata.creation)}\\n*Owner:* ${owner}\\n*Members:* ${metadata.participants.length}\\n*Admins:* ${admins.length}`
-      );
+      await reply(`*GROUP INFORMATION*\n\n*Name:* ${metadata.subject || 'Unknown'}\n*Group ID:* ${chatJid}\n*Description:* ${description}\n*Created:* ${formatDate(metadata.creation)}\n*Owner:* ${owner}\n*Members:* ${metadata.participants.length}\n*Admins:* ${admins.length}`);
     } catch (error) {
       await reply(error.message || 'Unable to retrieve group information.');
     }
-  });
-
+  };
+  router.register('gpinfo', groupInfo);
+  router.register('ginfo', groupInfo);
+  router.register('groupinfo', groupInfo);
   router.register('tagall', async ({ chatJid, args, message, reply }) => {
     try {
       const metadata = await getGroupContext(socket, chatJid);
@@ -134,9 +135,12 @@ export function registerGroupCommands(router, socket) {
       try {
         const metadata = await getGroupContext(socket, chatJid);
         const targets = resolveTargets(args, message, metadata.participants);
-        const ownJids = [socket.user?.id, socket.user?.lid].map(canonicalJid).filter(Boolean);\n        if (action === 'demote' && targets.some(item => ownJids.includes(canonicalJid(item.id)))) {\n          throw new Error('Vectra cannot demote itself with this command.');\n        }\n        if (action === 'remove') {
+        const ownJids = [socket.user?.id, socket.user?.lid].map(canonicalJid).filter(Boolean);
+        if (action === 'demote' && targets.some(item => ownJids.includes(canonicalJid(item.id)))) {
+          throw new Error('Vectra cannot demote itself with this command.');
+        }
+        if (action === 'remove') {
           const owner = canonicalJid(metadata.owner);
-          const ownJids = [socket.user?.id, socket.user?.lid].map(canonicalJid).filter(Boolean);
           if (targets.some(item => ownJids.includes(canonicalJid(item.id)))) {
             throw new Error('Vectra cannot remove itself with this command.');
           }
@@ -145,9 +149,7 @@ export function registerGroupCommands(router, socket) {
           }
         }
         const results = await socket.groupParticipantsUpdate(chatJid, targets.map(item => item.id), action);
-        const failed = Array.isArray(results)
-          ? results.filter(item => Number(item.status) >= 400 || item.status === 'error')
-          : [];
+        const failed = Array.isArray(results) ? results.filter(item => Number(item.status) >= 400 || item.status === 'error') : [];
         if (failed.length) {
           await reply(`WhatsApp completed ${targets.length - failed.length} of ${targets.length} requested changes. Check group permissions and try again for the remaining members.`);
           return;
@@ -158,12 +160,12 @@ export function registerGroupCommands(router, socket) {
       }
     });
   };
-
   registerParticipantAction('promote', 'promote', 'Promotion');
+  registerParticipantAction('admin', 'promote', 'Promotion');
   registerParticipantAction('demote', 'demote', 'Demotion');
+  registerParticipantAction('unadmin', 'demote', 'Demotion');
   registerParticipantAction('kick', 'remove', 'Removal');
   registerParticipantAction('remove', 'remove', 'Removal');
-
   router.register('setdesc', async ({ chatJid, args, reply }) => {
     try {
       await getGroupContext(socket, chatJid);
