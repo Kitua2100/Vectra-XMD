@@ -73,7 +73,6 @@ function calculate(source) {
 }
 
 export function registerUtilityCommands(router, socket) {
-export function registerUtilityCommands(router, socket) {
   router.register('ebinary', async ({ args, reply }) => {
     if (!args.trim()) return reply('Usage: .ebinary text to encode');
     if (args.length > 1000) return reply('Text is too long (maximum 1000 characters).');
