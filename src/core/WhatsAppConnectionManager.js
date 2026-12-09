@@ -9,6 +9,7 @@ export class WhatsAppConnectionManager {
     this.socketFactory = socketFactory;
     this.logger = logger;
     this.connections = new Map();
+    this.connectionUpdates = new Map();
     this.pending = new Map();
     this.listeners = new Map();
     this.closing = new Set();
@@ -39,6 +40,14 @@ export class WhatsAppConnectionManager {
       this.connections.set(sessionId, socket);
       const onUpdate = update => {
         if (this.connections.get(sessionId) !== socket || this.closing.has(sessionId)) return;
+        // Retain only the small readiness fields needed by pairing. This closes
+        // the race where Baileys emits its initial QR before the access layer
+        // attaches its own listener; no credentials or message data are kept.
+        if (typeof update.qr === "string" && update.qr) {
+          this.connectionUpdates.set(sessionId, { qr: update.qr });
+        } else if (update.connection === "open" || update.connection === "close") {
+          this.connectionUpdates.set(sessionId, { connection: update.connection });
+        }
         if (!this.sessionManager.getSession(sessionId)) return;
         if (update.connection === "open") {
           this.sessionManager.updateStatus(sessionId, "connected");
@@ -59,6 +68,7 @@ export class WhatsAppConnectionManager {
           const code = output?.statusCode ?? disconnectError?.statusCode;
           this.detach(sessionId, socket);
           this.connections.delete(sessionId);
+          this.connectionUpdates.set(sessionId, { connection: "close" });
           this.sessionManager.updateStatus(
             sessionId,
             code === DisconnectReason.loggedOut ? "logged_out" : "disconnected"
@@ -94,6 +104,7 @@ export class WhatsAppConnectionManager {
       if (pending) { try { await pending; } catch { /* no socket created */ } }
       const socket = this.connections.get(sessionId);
       if (!socket) {
+        this.connectionUpdates.delete(sessionId);
         if (this.sessionManager.getSession(sessionId)) this.sessionManager.updateStatus(sessionId, "disconnected");
         return false;
       }
@@ -106,6 +117,7 @@ export class WhatsAppConnectionManager {
         throw error;
       }
       if (this.connections.get(sessionId) === socket) this.connections.delete(sessionId);
+      this.connectionUpdates.delete(sessionId);
       if (this.sessionManager.getSession(sessionId)) this.sessionManager.updateStatus(sessionId, "disconnected");
       return true;
     } finally {
@@ -116,6 +128,12 @@ export class WhatsAppConnectionManager {
   getSocket(sessionId) {
     this.sessionManager.validateId(sessionId);
     return this.connections.get(sessionId) ?? null;
+  }
+
+  getLastConnectionUpdate(sessionId) {
+    this.sessionManager.validateId(sessionId);
+    const update = this.connectionUpdates.get(sessionId);
+    return update ? { ...update } : null;
   }
 
   getStatus(sessionId) {
