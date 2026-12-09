@@ -76,7 +76,7 @@ are not loaded into hosted sessions.
 Available hosted commands (replace the dot with your configured prefix):
 
 - **General:** `.ping`, `.help`, `.menu`, `.commands`, `.alive`, `.uptime`, `.runtime`, `.info`, `.setprefix <prefix>`, `.autostatus on|off` (aliases: `.autoview`, `.statusview`).
-- **Utilities:** `.cal`, `.calc`, `.ebinary`, `.dbinary`, `.toqr`.
+- **Utilities:** `.cal`, `.calc`, `.ebinary`, `.dbinary`, `.toqr`, `.readqr`.
 - **Group information:** `.gpinfo`, `.ginfo`, `.groupinfo`.
 - **Group administration:** `.tagall`, `.hidetag <message>`,
   `.promote`, `.admin`, `.demote`, `.unadmin`, `.kick`, `.remove`,
