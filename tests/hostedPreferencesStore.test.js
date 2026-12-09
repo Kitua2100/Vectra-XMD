@@ -46,7 +46,8 @@ test('hosted preferences survive reload and remain session-scoped', async () => 
       AUTO_READ: true,
       AUTO_TYPING: true,
       REJECT_CALL: true,
-      PREFIX: '!'
+      PREFIX: '!',
+      MODE: 'public'
     });
     assert.deepEqual(restored.get('hosted_bob'), defaults);
     const mode = (await fs.stat(filePath)).mode & 0o777;
