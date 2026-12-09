@@ -18,7 +18,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 35
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -30,4 +30,15 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
       - name: Run complete automated test suite
-        run: node --test tests/*.test.js
+        run: |
+          set -uo pipefail
+          failed=0
+          for file in tests/*.test.js; do
+            echo "===== TEST FILE: $file ====="
+            if ! timeout --signal=TERM --kill-after=5s 60s node --test "$file"; then
+              code=$?
+              echo "===== FAILED OR TIMED OUT: $file (exit $code) ====="
+              failed=1
+            fi
+          done
+          exit "$failed"
