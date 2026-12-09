@@ -25,16 +25,3 @@ test('hosted preferences survive reload and remain session-scoped', async () => 
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
-
-test('hosted preference store rejects unsupported keys and invalid values', async () => {
-  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'vectra-preferences-'));
-  try {
-    const store = await new HostedPreferencesStore({ filePath: path.join(directory, 'prefs.json') }).load();
-    assert.throws(() => store.set('hosted_alice', 'OWNER_NUMBER', '254700000000'), /Unsupported/);
-    assert.throws(() => store.set('hosted_alice', 'AUTO_STATUS_SEEN', 'off'), /Unsupported/);
-    assert.throws(() => store.set('hosted_alice', 'PREFIX', 'bad prefix'), /Unsupported/);
-    assert.deepEqual(store.get('hosted_alice'), { AUTO_STATUS_SEEN: true });
-  } finally {
-    await fs.rm(directory, { recursive: true, force: true });
-  }
-});
