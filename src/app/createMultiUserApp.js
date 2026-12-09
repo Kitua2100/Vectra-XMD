@@ -2,6 +2,7 @@ import path from 'node:path';
 import { HostedPairing } from './HostedPairing.js';
 import { attachHostedCommands } from '../plugins/attachHostedCommands.js';
 import AuditLog from '../core/AuditLog.js';
+import HostedPreferencesStore from '../core/HostedPreferencesStore.js';
 import SessionManager from '../core/SessionManager.js';
 import OwnershipStore from '../core/OwnershipStore.js';
 import UserAuthStore from '../core/UserAuthStore.js';
@@ -28,6 +29,9 @@ export async function createMultiUserApp({
     throw new Error('Persisted session count exceeds configured session limit');
   }
   const sessionManager = new SessionManager({ maxSessions });
+  const hostedPreferences = enableHostedPairing
+    ? await new HostedPreferencesStore({ filePath: path.join(privateDir, 'hosted-preferences.json') }).load()
+    : null;
   const createSocket = socketFactory ?? new SocketFactory({
     authStore: new (await import('../whatsapp/AuthStore.js')).default({ baseDir: authDir })
   }).asFactory();
@@ -41,7 +45,9 @@ export async function createMultiUserApp({
         // Hosted accounts run only the isolated, reviewed command router.
         // Do not attach the legacy plugin pipeline: several legacy plugins
         // retain process-wide state and are not approved for multi-user use.
-        attachHostedCommands(accessController, id, socket);
+        attachHostedCommands(accessController, id, socket, hostedPreferences.get(id), {
+          onPreferenceChange: (key, value) => hostedPreferences.set(id, key, value)
+        });
       }
     }
   }) : null;
@@ -55,7 +61,7 @@ export async function createMultiUserApp({
   const api = createManagementApi({ authStore: userAuthStore, accessController, auditLog, hostedPairing });
   let listening = false;
   return {
-    ownershipStore, userAuthStore, sessionManager, connectionManager,
+    ownershipStore, userAuthStore, hostedPreferences, sessionManager, connectionManager,
     pairingManager, accessController, reconnectionSupervisor, auditLog, api,
     async listen(options) {
       if (listening) throw new Error('Management API already listening');
