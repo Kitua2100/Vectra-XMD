@@ -1,0 +1,46 @@
+name: Refresh Baileys lockfile
+
+on:
+  push:
+    branches:
+      - fix/stable-baileys-pairing-readiness
+    paths:
+      - package.json
+
+permissions:
+  contents: write
+
+jobs:
+  lockfile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.3
+          cache: npm
+      - name: Regenerate npm lockfile
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Commit refreshed lockfile
+        run: |
+          if git diff --quiet -- package-lock.json; then
+            echo "package-lock.json is already current"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git commit -m "chore: refresh lockfile for stable Baileys"
+          git push origin "HEAD:${{ github.ref_name }}"
+      - name: Install exact refreshed dependencies
+        run: npm ci
+      - name: Run complete automated test suite
+        run: node --test tests/*.test.js
+      - name: Run dependency security audit
+        run: npm audit --audit-level=low
