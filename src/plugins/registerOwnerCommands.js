@@ -9,9 +9,9 @@ function normalizeOwnerNumber(value) {
   return /^[1-9]\\d{7,14}$/.test(digits) ? digits : null;
 }
 
-function privateChatOnly(isGroup, reply, command) {
+async function privateChatOnly(isGroup, reply) {
   if (!isGroup) return true;
-  void reply('Use this command in your WhatsApp self-chat, not in a group.');
+  await reply('Use this command in your WhatsApp self-chat, not in a group.');
   return false;
 }
 
@@ -21,7 +21,7 @@ export function registerOwnerCommands(router, socket, { onPreferenceChange } = {
   const reportedMessageIds = new Set();
 
   router.register('setowner', async ({ args, isGroup, reply }) => {
-    if (!privateChatOnly(isGroup, reply, 'setowner')) return;
+    if (!await privateChatOnly(isGroup, reply)) return;
     const number = normalizeOwnerNumber(args.trim());
     if (!number) {
       return reply('Usage: .setowner 254712345678 (include the country code).');
@@ -39,7 +39,7 @@ export function registerOwnerCommands(router, socket, { onPreferenceChange } = {
   });
 
   router.register('owner', async ({ chatJid, isGroup, message, reply }) => {
-    if (!privateChatOnly(isGroup, reply, 'owner')) return;
+    if (!await privateChatOnly(isGroup, reply)) return;
     const number = normalizeOwnerNumber(config.OWNER_NUMBER);
     if (!number) return reply('No owner contact is configured. Set one with .setowner 254712345678.');
 
@@ -64,7 +64,7 @@ export function registerOwnerCommands(router, socket, { onPreferenceChange } = {
   });
 
   const submitReport = async ({ args, chatJid, isGroup, message, reply }, kind) => {
-    if (!privateChatOnly(isGroup, reply, kind)) return;
+    if (!await privateChatOnly(isGroup, reply)) return;
     const number = normalizeOwnerNumber(config.OWNER_NUMBER);
     if (!number) return reply('No owner contact is configured. Set one with .setowner 254712345678.');
 
