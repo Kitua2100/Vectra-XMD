@@ -85,6 +85,24 @@ Current auto-view status: ${config.AUTO_STATUS_SEEN ? 'ON' : 'OFF'}`);
     }
     return reply(`✅ Automatic WhatsApp status viewing is now ${enabled ? 'ON' : 'OFF'}.`);
   };
+
+  const autoRead = async ({ args, reply }) => {
+    const setting = args.trim().toLowerCase();
+    if (!['on', 'off'].includes(setting)) {
+      return reply('Usage: ' + prefix() + 'autoread on|off\\nCurrent auto-read: ' + (config.AUTO_READ ? 'ON' : 'OFF'));
+    }
+    const previous = config.AUTO_READ;
+    const enabled = setting === 'on';
+    config.AUTO_READ = enabled;
+    try {
+      await onPreferenceChange?.('AUTO_READ', enabled);
+    } catch {
+      config.AUTO_READ = previous;
+      return reply('Unable to save the auto-read setting. Your previous preference has been restored.');
+    }
+    return reply('Automatic message reading is now ' + (enabled ? 'ON' : 'OFF') + '.');
+  };
+  router.register('autoread', autoRead);
   router.register('autostatus', autoStatus);
   router.register('autoview', autoStatus);
   router.register('statusview', autoStatus);
