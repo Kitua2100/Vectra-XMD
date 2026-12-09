@@ -127,3 +127,87 @@ test('hosted commands fail closed until the socket exposes its own identity', as
   await flush();
   assert.equal(sent.length, 0);
 });
+
+
+test('hosted group commands require a verified self-authored group message', async () => {
+  const ev = new EventEmitter();
+  const sent = [];
+  const ownJid = '254700000000@s.whatsapp.net';
+  const groupJid = '120363000000000000@g.us';
+  const socket = {
+    ev,
+    user: { id: ownJid },
+    sendMessage: async (...args) => sent.push(args),
+    groupMetadata: async () => ({
+      id: groupJid,
+      subject: 'Vectra Test Group',
+      desc: 'A test group',
+      creation: 1700000000,
+      owner: '254700000001@s.whatsapp.net',
+      participants: [
+        { id: ownJid, admin: 'admin' },
+        { id: '254700000002@s.whatsapp.net', admin: null },
+        { id: '254700000003@s.whatsapp.net', admin: 'admin' }
+      ]
+    }),
+    groupParticipantsUpdate: async (...args) => {
+      socket.lastParticipantUpdate = args;
+      return args[1].map(jid => ({ jid, status: 200 }));
+    },
+    groupUpdateDescription: async (...args) => { socket.lastDescriptionUpdate = args; },
+    groupUpdateSubject: async (...args) => { socket.lastSubjectUpdate = args; }
+  };
+  const router = attachHostedCommands({ authorize }, 'alice', socket);
+  const groupMessage = (id, body, extra = {}) => ({
+    key: { remoteJid: groupJid, participant: ownJid, fromMe: true, id },
+    messageTimestamp: Math.floor(Date.now() / 1000),
+    message: { extendedTextMessage: { text: body, ...extra } }
+  });
+
+  const gpinfo = groupMessage('gpinfo-1', '.gpinfo');
+  ev.emit('messages.upsert', { type: 'notify', messages: [gpinfo] });
+  await flush();
+  assert.match(sent[0][1].text, /Vectra Test Group/);
+  assert.match(sent[0][1].text, /Members:\\* 3/);
+
+  const promote = groupMessage('promote-1', '.promote @254700000002', {
+    contextInfo: { mentionedJid: ['254700000002@s.whatsapp.net'] }
+  });
+  ev.emit('messages.upsert', { type: 'notify', messages: [promote] });
+  await flush();
+  assert.deepEqual(socket.lastParticipantUpdate, [groupJid, ['254700000002@s.whatsapp.net'], 'promote']);
+
+  const tagall = groupMessage('tagall-1', '.tagall Meeting starts now');
+  ev.emit('messages.upsert', { type: 'notify', messages: [tagall] });
+  await flush();
+  const tagMessage = sent.find(([, payload]) => payload.mentions);
+  assert.ok(tagMessage);
+  assert.equal(tagMessage[1].mentions.length, 3);
+  assert.match(tagMessage[1].text, /Meeting starts now/);
+
+  assert.ok(router.list('alice', 'alice').some(command => command.name === 'kick'));
+  assert.ok(router.list('alice', 'alice').some(command => command.name === 'setdesc'));
+});
+
+test('hosted group moderation rejects non-admin bot and non-member targets', async () => {
+  const ev = new EventEmitter();
+  const sent = [];
+  const ownJid = '254700000000@s.whatsapp.net';
+  const groupJid = '120363000000000000@g.us';
+  const socket = {
+    ev, user: { id: ownJid },
+    sendMessage: async (...args) => sent.push(args),
+    groupMetadata: async () => ({
+      subject: 'No admin group',
+      participants: [{ id: ownJid, admin: null }, { id: '254700000002@s.whatsapp.net', admin: null }]
+    }),
+    groupParticipantsUpdate: async () => assert.fail('must not mutate group')
+  };
+  attachHostedCommands({ authorize }, 'alice', socket);
+  ev.emit('messages.upsert', { type: 'notify', messages: [{
+    key: { remoteJid: groupJid, participant: ownJid, fromMe: true },
+    message: { extendedTextMessage: { text: '.kick @254700000002', contextInfo: { mentionedJid: ['254700000002@s.whatsapp.net'] } } }
+  }] });
+  await flush();
+  assert.match(sent[0][1].text, /Vectra must be a group admin/);
+});
