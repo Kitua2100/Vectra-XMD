@@ -94,6 +94,7 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
   sessionConfig.OWNER_NUMBER = typeof sessionOverrides.OWNER_NUMBER === 'string'
     ? sessionOverrides.OWNER_NUMBER.replace(/[^0-9]/g, '')
     : '';
+  const viewedStatusIds = new Set();
   const router = registerBuiltins(new SessionCommandRouter({
     authorize: (principal, id) => access.authorize(principal, id),
     prefix: () => config.PREFIX
@@ -104,6 +105,26 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
   const onMessagesUpsert = async ({ type, messages = [] } = {}) => {
     if (type !== 'notify' || !Array.isArray(messages)) return;
     for (const item of messages) {
+      // WhatsApp status updates arrive on the broadcast JID, not a normal chat.
+      // Respect this session's own toggle; never read the linked account's own status.
+      if (item?.key?.remoteJid === 'status@broadcast') {
+        await config.runWithSessionConfig(sessionConfig, async () => {
+          const statusId = item.key.id;
+          if (item.key.fromMe === true || config.AUTO_STATUS_SEEN !== true ||
+              typeof statusId !== 'string' || !statusId ||
+              viewedStatusIds.has(statusId) || typeof socket.readMessages !== 'function') return;
+          try {
+            await socket.readMessages([item.key]);
+            viewedStatusIds.add(statusId);
+            if (viewedStatusIds.size > 1000) {
+              viewedStatusIds.delete(viewedStatusIds.values().next().value);
+            }
+          } catch (error) {
+            console.error('Hosted status view failed:', error?.message || 'unknown error');
+          }
+        });
+        continue;
+      }
       const context = getVerifiedCommandChat(item?.key, socket);
       if (!context) continue;
       const text = extractText(item.message);
