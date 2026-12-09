@@ -48,7 +48,7 @@ export function registerGitHubInformationCommands(router, {
         : error?.message || 'Unable to retrieve repository information.');
     }
   };
-  router.register('repo', showRepository);
+  router.register('repoinfo', showRepository);
   router.register('sc', showRepository);
   router.register('script', showRepository);
 
