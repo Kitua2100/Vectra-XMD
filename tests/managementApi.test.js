@@ -24,8 +24,8 @@ async function withApi(fn) {
   const { api, calls } = setup();
   const addr = await listenLocal(api, { port: 0 });
   const base = `http://127.0.0.1:${addr.port}`;
-  const request = (path, { method = 'GET', token, body } = {}) => fetch(base + path, {
-    method, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body ? { 'content-type': 'application/json' } : {}) },
+  const request = (path, { method = 'GET', token, body, headers: extraHeaders = {} } = {}) => fetch(base + path, {
+    method, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body ? { 'content-type': 'application/json' } : {}), ...extraHeaders },
     ...(body ? { body: JSON.stringify(body) } : {})
   });
   try { await fn(request, calls); } finally { await new Promise((resolve, reject) => api.close(err => err ? reject(err) : resolve())); }
@@ -69,4 +69,20 @@ test('throttles login requests by IP', async () => withApi(async request => {
 test('logout uses bearer token', async () => withApi(async (request, calls) => {
   assert.equal((await request('/auth/logout', { method: 'POST', token: TOKEN })).status, 200);
   assert.deepEqual(calls, [['logout', TOKEN]]);
+}));
+
+test('login throttling distinguishes client IPs forwarded by the trusted loopback proxy', async () => withApi(async request => {
+  for (let i = 0; i < 5; i++) {
+    assert.equal((await request('/auth/login', {
+      method: 'POST',
+      body: { userId: 'alice', password: 'bad' },
+      headers: { 'x-real-ip': '198.51.100.10' }
+    })).status, 401);
+  }
+  const otherClient = await request('/auth/login', {
+    method: 'POST',
+    body: { userId: 'alice', password: 'valid-password' },
+    headers: { 'x-real-ip': '198.51.100.11' }
+  });
+  assert.equal(otherClient.status, 200);
 }));
