@@ -3,6 +3,7 @@ import SessionCommandRouter from './SessionCommandRouter.js';
 import { registerBuiltins } from './registerBuiltins.js';
 import { registerGroupCommands } from './registerGroupCommands.js';
 import { registerUtilityCommands } from './registerUtilityCommands.js';
+import { registerGitHubInformationCommands } from './registerGitHubInformationCommands.js';
 
 const attachedHostedSockets = new WeakMap();
 
@@ -102,6 +103,7 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
   }), { onPreferenceChange: options.onPreferenceChange });
   registerGroupCommands(router, socket);
   registerUtilityCommands(router, socket);
+  registerGitHubInformationCommands(router, options.githubInformation);
 
   const onMessagesUpsert = async ({ type, messages = [] } = {}) => {
     if (type !== 'notify' || !Array.isArray(messages)) return;
