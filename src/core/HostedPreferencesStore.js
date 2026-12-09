@@ -25,6 +25,7 @@ export class HostedPreferencesStore {
     let raw;
     try {
       raw = await fs.readFile(this.filePath, 'utf8');
+      await fs.chmod(this.filePath, 0o600);
     } catch (error) {
       if (error.code !== 'ENOENT') throw error;
       raw = '{"version":1,"preferences":{}}';
