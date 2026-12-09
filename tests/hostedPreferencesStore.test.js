@@ -16,7 +16,7 @@ test('hosted auto-status preference survives store reload and remains session-sc
     assert.deepEqual(first.get('hosted_bob'), { AUTO_STATUS_SEEN: true });
 
     const restored = await new HostedPreferencesStore({ filePath }).load();
-    assert.deepEqual(restored.get('hosted_alice'), { AUTO_STATUS_SEEN: false });
+    assert.deepEqual(restored.get('hosted_alice'), { AUTO_STATUS_SEEN: false, PREFIX: '!' });
     assert.deepEqual(restored.get('hosted_bob'), { AUTO_STATUS_SEEN: true });
     const mode = (await fs.stat(filePath)).mode & 0o777;
     assert.equal(mode, 0o600);
