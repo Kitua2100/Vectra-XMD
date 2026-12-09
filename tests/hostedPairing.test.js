@@ -5,6 +5,7 @@ import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createMultiUserApp } from '../src/app/createMultiUserApp.js';
+import { HostedPairing } from '../src/app/HostedPairing.js';
 
 test('hosted pairing isolates status and starts the linked session command router', async () => {
   const dir = await mkdtemp(path.join(tmpdir(), 'vectra-pair-'));
