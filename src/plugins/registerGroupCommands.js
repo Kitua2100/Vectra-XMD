@@ -222,6 +222,56 @@ export function registerGroupCommands(router, socket) {
   router.register('invite', context => sendInvite(context, { allowGroupShare: true }));
   router.register('add', context => sendInvite(context));
 
+  router.register('join', async ({ chatJid, args, reply }) => {
+    try {
+      const ownJids = [socket.user?.id, socket.user?.lid].map(canonicalJid).filter(Boolean);
+      if (!ownJids.includes(canonicalJid(chatJid))) {
+        throw new Error('For safety, use .join in your WhatsApp self-chat, not inside a group.');
+      }
+      const input = args.trim();
+      if (!input) throw new Error('Usage: .join https://chat.whatsapp.com/INVITE_CODE (send the group invite link or code).');
+      let code = input;
+      if (/^https?:\/\//i.test(input)) {
+        let url;
+        try { url = new URL(input); } catch { throw new Error('That group invite link is invalid.'); }
+        if (url.protocol !== 'https:' || url.hostname !== 'chat.whatsapp.com' ||
+            url.username || url.password || url.port || url.pathname.split('/').filter(Boolean).length !== 1) {
+          throw new Error('Use a valid https://chat.whatsapp.com/ invite link.');
+        }
+        code = url.pathname.slice(1);
+      }
+      if (!/^[A-Za-z0-9_-]{8,64}$/.test(code)) {
+        throw new Error('Invalid invite code. Send a WhatsApp group invite link or its code.');
+      }
+      if (typeof socket.groupAcceptInvite !== 'function') throw new Error('Joining groups is unavailable in this WhatsApp connection.');
+      const groupJid = await socket.groupAcceptInvite(code);
+      if (typeof groupJid !== 'string' || !groupJid.endsWith('@g.us')) {
+        throw new Error('WhatsApp did not confirm that Vectra joined the group.');
+      }
+      await reply('Vectra successfully joined the group.');
+    } catch (error) {
+      await reply(error.message || 'Unable to join the group. The invite may be invalid, expired, or revoked.');
+    }
+  });
+
+  router.register('exit', async ({ chatJid, reply }) => {
+    if (typeof chatJid !== 'string' || !chatJid.endsWith('@g.us')) {
+      await reply('Use .exit inside the WhatsApp group Vectra should leave.');
+      return;
+    }
+    if (typeof socket.groupLeave !== 'function') {
+      await reply('Leaving groups is unavailable in this WhatsApp connection.');
+      return;
+    }
+    try {
+      await socket.groupLeave(chatJid);
+      // The bot may no longer be allowed to post in the group after leaving.
+      try { await reply('Vectra has left this group.'); } catch {}
+    } catch (error) {
+      await reply(error.message || 'Unable to leave this group.');
+    }
+  });
+
   const revokeGroupLink = async ({ chatJid, reply }) => {
     try {
       await getGroupContext(socket, chatJid);
