@@ -5,8 +5,8 @@ const REPORT_COOLDOWN_MS = 30_000;
 
 function normalizeOwnerNumber(value) {
   if (typeof value !== 'string') return null;
-  const digits = value.replace(/[\\s()+-]/g, '');
-  return /^[1-9]\\d{7,14}$/.test(digits) ? digits : null;
+  const digits = value.replace(/[\s()+-]/g, '');
+  return /^[1-9]\d{7,14}$/.test(digits) ? digits : null;
 }
 
 async function privateChatOnly(isGroup, reply) {
@@ -49,7 +49,7 @@ export function registerOwnerCommands(router, socket, { onPreferenceChange } = {
       'FN:Vectra-XMD Owner',
       `TEL;type=CELL;type=VOICE;waid=${number}:+${number}`,
       'END:VCARD'
-    ].join('\\n');
+    ].join('\n');
 
     try {
       await socket.sendMessage(chatJid, {
@@ -89,7 +89,7 @@ export function registerOwnerCommands(router, socket, { onPreferenceChange } = {
       account ? '*Reported by linked account:* +' + account : '',
       '',
       details
-    ].filter(Boolean).join('\\n');
+    ].filter(Boolean).join('\n');
 
     try {
       await socket.sendMessage(number + '@s.whatsapp.net', { text: payload });
