@@ -4,21 +4,33 @@ import { EventEmitter } from 'node:events';
 import SessionManager from '../src/core/SessionManager.js';
 import SessionAccessController from '../src/core/SessionAccessController.js';
 
-function setup() {
+function setup({ emitInitialQr = false } = {}) {
   const sessions = new SessionManager();
   sessions.createSession('s1'); sessions.createSession('s2');
   const sockets = new Map();
+  const lastUpdates = new Map();
   const connectionManager = {
     async connect(id) {
       const ev = new EventEmitter();
       const socket = { ev, authState: { creds: { registered: false } },
         requestPairingCode: async () => '12345678', end: async () => {} };
       sockets.set(id, socket);
-      // Model Baileys' initial QR challenge after connection listeners attach.
-      setTimeout(() => ev.emit('connection.update', { qr: 'test-qr' }), 0);
+      // Baileys can emit its first QR before the access controller subscribes.
+      if (emitInitialQr) {
+        const update = { qr: 'early-qr' };
+        lastUpdates.set(id, update);
+        ev.emit('connection.update', update);
+      } else {
+        setTimeout(() => {
+          const update = { qr: 'test-qr' };
+          lastUpdates.set(id, update);
+          ev.emit('connection.update', update);
+        }, 0);
+      }
       return { sessionId: id, status: 'connecting' };
     },
     getSocket: id => sockets.get(id),
+    getLastConnectionUpdate: id => lastUpdates.get(id) ?? null,
     getStatus: id => sockets.has(id) ? 'connecting' : 'disconnected',
     async disconnect(id) { return sockets.delete(id); }
   };
@@ -87,4 +99,12 @@ test('two owners have isolated QR secrets', async () => {
   sockets.get('s2').ev.emit('connection.update', { qr: 'two' });
   assert.equal(access.getQR('alice', 's1'), 'one');
   assert.equal(access.getQR('bob', 's2'), 'two');
+});
+
+test('pairing uses an initial QR emitted before the access listener attaches', async () => {
+  const { access } = setup({ emitInitialQr: true });
+  await access.connect('alice', 's1');
+  assert.equal(access.getQR('alice', 's1'), 'early-qr');
+  const result = await access.requestPairingCode('alice', 's1', '254712345678');
+  assert.equal(result.code, '12345678');
 });

@@ -28,6 +28,16 @@ test("socket creation leaves session connecting until open event", async () => {
   assert.equal(connectionManager.getStatus("user1"), "connected");
 });
 
+test("retains the latest QR update for access-layer listeners attached later", async () => {
+  const { sessionManager, connectionManager, sockets } = setup();
+  sessionManager.createSession("user1");
+  await connectionManager.connect("user1");
+  sockets.get("user1").ev.emit("connection.update", { qr: "initial-qr" });
+  assert.deepEqual(connectionManager.getLastConnectionUpdate("user1"), { qr: "initial-qr" });
+  sockets.get("user1").ev.emit("connection.update", { connection: "open" });
+  assert.deepEqual(connectionManager.getLastConnectionUpdate("user1"), { connection: "open" });
+});
+
 test("supports independent connections", async () => {
   const { sessionManager, connectionManager, sockets } = setup();
   sessionManager.createSession("user1"); sessionManager.createSession("user2");

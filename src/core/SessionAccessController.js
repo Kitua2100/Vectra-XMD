@@ -112,6 +112,10 @@ export class SessionAccessController {
   trackQR(sessionId, socket) {
     this.detachQR(sessionId);
     if (!socket?.ev?.on) return;
+    const initialUpdate = this.connections.getLastConnectionUpdate?.(sessionId);
+    if (typeof initialUpdate?.qr === "string" && initialUpdate.qr) {
+      this.qr.set(sessionId, initialUpdate.qr);
+    }
     const onUpdate = update => {
       if (update.connection === 'close') { this.qr.delete(sessionId); return; }
       if (this.connections.getSocket(sessionId) !== socket) return;
@@ -145,6 +149,10 @@ export class SessionAccessController {
     // The Baileys socket is returned before its WhatsApp handshake necessarily
     // finishes. Wait for the QR challenge event (or an already observed QR)
     // before requesting the phone-number pairing code.
+    const lastUpdate = this.connections.getLastConnectionUpdate?.(sessionId);
+    if (typeof lastUpdate?.qr === "string" && lastUpdate.qr) {
+      this.qr.set(sessionId, lastUpdate.qr);
+    }
     if (!socket.authState?.creds?.registered && !this.qr.has(sessionId)) {
       try {
         await waitForPairingReady(socket);
