@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { EventEmitter } from 'node:events';
@@ -67,4 +67,29 @@ test('fails closed if persisted owners exceed configured limit', async t => {
   await assert.rejects(createMultiUserApp({
     privateDir: path.dirname(app.ownershipStore.filePath), maxSessions: 0
   }), /session limit|positive integer/);
+});
+
+
+test('hosted sessions attach only the isolated hosted command handler', async t => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'vectra-hosted-isolation-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const authDir = path.join(dir, 'auth');
+  const hostedAuthDir = path.join(authDir, 'hosted_test');
+  await mkdir(hostedAuthDir, { recursive: true, mode: 0o700 });
+  await writeFile(path.join(hostedAuthDir, 'creds.json'), JSON.stringify({ registered: true }), { mode: 0o600 });
+
+  const ownership = await new OwnershipStore({ filePath: path.join(dir, 'session-owners.json') }).load();
+  await ownership.assign('hosted_test', 'hosted_test');
+  const socket = { ev: new EventEmitter(), end: async () => {} };
+  const app = await createMultiUserApp({
+    privateDir: dir,
+    authDir,
+    enableHostedPairing: true,
+    socketFactory: async () => socket
+  });
+  t.after(async () => { await app.shutdown(); });
+
+  assert.equal(socket.ev.listenerCount('messages.upsert'), 1);
+  assert.equal(socket.ev.listenerCount('group-participants.update'), 0);
+  assert.equal(socket.ev.listenerCount('call'), 0);
 });
