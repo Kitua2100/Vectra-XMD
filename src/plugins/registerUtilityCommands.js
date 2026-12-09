@@ -23,7 +23,7 @@ function calculate(source) {
       if (consume() !== ')') throw new Error('Missing closing parenthesis.');
       return value;
     }
-    if (token === 'pi' || token?.toLowerCase() === 'pi') return Math.PI;
+    if (token?.toLowerCase() === 'pi') return Math.PI;
     if (token?.toLowerCase() === 'e') return Math.E;
     if (token && /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(token)) return Number(token);
     throw new Error('Invalid expression.');
@@ -43,6 +43,7 @@ function calculate(source) {
     if (peek() === '-') { consume(); return -unary(); }
     return power();
   }
+
   function term() {
     let value = unary();
     while (peek() === '*' || peek() === '/') {
@@ -71,6 +72,7 @@ function calculate(source) {
   return result;
 }
 
+export function registerUtilityCommands(router, socket) {
   router.register('ebinary', async ({ args, reply }) => {
     if (!args.trim()) return reply('Usage: .ebinary text to encode');
     if (args.length > 1000) return reply('Text is too long (maximum 1000 characters).');
@@ -96,25 +98,17 @@ function calculate(source) {
     }
   });
 
-  router.register('cal', async ({ args, reply }) => {
+  const calculateCommand = async ({ args, reply }) => {
     if (!args.trim()) return reply('Usage: .cal (12 + 8) * 3');
     if (args.length > 256) return reply('Expression is too long (maximum 256 characters).');
     try {
-      await reply(`Result: ${calculate(args)}`);
+      await reply('Result: ' + calculate(args));
     } catch (error) {
       await reply(error.message || 'Invalid expression.');
     }
-  });
-
-  router.register('calc', async ({ args, reply }) => {
-    if (!args.trim()) return reply('Usage: .calc (12 + 8) * 3');
-    if (args.length > 256) return reply('Expression is too long (maximum 256 characters).');
-    try {
-      await reply(`Result: ${calculate(args)}`);
-    } catch (error) {
-      await reply(error.message || 'Invalid expression.');
-    }
-  });
+  };
+  router.register('cal', calculateCommand);
+  router.register('calc', calculateCommand);
 
   router.register('toqr', async ({ args, chatJid, message, reply }) => {
     const value = args.trim();
