@@ -2,6 +2,7 @@ import config from '../../config.cjs';
 import SessionCommandRouter from './SessionCommandRouter.js';
 import { registerBuiltins } from './registerBuiltins.js';
 import { registerGroupCommands } from './registerGroupCommands.js';
+import { registerUtilityCommands } from './registerUtilityCommands.js';
 
 function unwrapMessage(message) {
   let current = message;
@@ -84,6 +85,7 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
     prefix: () => config.PREFIX
   }));
   registerGroupCommands(router, socket);
+  registerUtilityCommands(router, socket);
 
   socket.ev.on('messages.upsert', async ({ type, messages = [] }) => {
     if (type !== 'notify') return;
