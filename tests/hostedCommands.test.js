@@ -45,7 +45,7 @@ test('hosted ping reports message age in milliseconds and quotes the reply', asy
   await flush();
   assert.equal(sent.length, 1);
   assert.equal(sent[0][0], selfChat.key.remoteJid);
-  assert.match(sent[0][1].text, /^Pong! \\d+ ms$/);
+  assert.match(sent[0][1].text, /^Pong! \d+ ms$/);
   assert.equal(sent[0][2].quoted, selfChat);
 });
 
