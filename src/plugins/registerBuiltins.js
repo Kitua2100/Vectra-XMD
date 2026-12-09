@@ -61,6 +61,26 @@ Prefix: ${prefix()}`
   });
 
 
+  const autoStatus = async ({ args, reply }) => {
+    const setting = args.trim().toLowerCase();
+    if (!['on', 'off'].includes(setting)) {
+      return reply(`Usage: ${prefix()}autostatus on|off
+Current auto-view status: ${config.AUTO_STATUS_SEEN ? 'ON' : 'OFF'}`);
+    }
+    const previous = config.AUTO_STATUS_SEEN;
+    const enabled = setting === 'on';
+    config.AUTO_STATUS_SEEN = enabled;
+    try {
+      await onPreferenceChange?.('AUTO_STATUS_SEEN', enabled);
+    } catch {
+      config.AUTO_STATUS_SEEN = previous;
+      return reply('Unable to save this setting. Your previous auto-view status preference has been restored.');
+    }
+    return reply(`✅ Automatic WhatsApp status viewing is now ${enabled ? 'ON' : 'OFF'}.`);
+  };
+  router.register('autostatus', autoStatus);
+  router.register('autoview', autoStatus);
+  router.register('statusview', autoStatus);
 
   return router;
 }
