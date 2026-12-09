@@ -16,7 +16,12 @@ These commands are native hosted handlers; they do not dynamically import legacy
 
 | Command | Behaviour | Safety checks |
 |---|---|---|
-| `.alive`, `.uptime` | Reports service uptime | Uses process uptime only; no external media dependency |\n| `.menu` | Lists the active hosted command registry | Generated dynamically from registered commands |\n| `.ebinary`, `.dbinary` | Converts text to/from binary code points | Input length and Unicode range validated |\n| `.cal`, `.calc` | Evaluates basic arithmetic | Dedicated parser; no `eval` or `new Function`; expression and result bounds |\n| `.toqr` | Generates a QR PNG in the current chat | Input length limited; in-memory image generation |\n| `.ping` | Replies with message age in milliseconds when available | Only verified messages from the linked account |
+| `.alive`, `.uptime` | Reports service uptime | Uses process uptime only; no external media dependency |
+| `.menu` | Lists the active hosted command registry | Generated dynamically from registered commands |
+| `.ebinary`, `.dbinary` | Converts text to/from binary code points | Input length and Unicode range validated |
+| `.cal`, `.calc` | Evaluates basic arithmetic | Dedicated parser; no `eval` or `new Function`; expression and result bounds |
+| `.toqr` | Generates a QR PNG in the current chat | Input length limited; in-memory image generation |
+| `.ping` | Replies with message age in milliseconds when available | Only verified messages from the linked account |
 | `.help` | Lists commands registered in the active hosted router | Does not advertise unregistered legacy commands |
 | `.gpinfo`, `.ginfo`, `.groupinfo` | Reports current group name, description, creation date, owner, member and admin counts | Group context required |
 | `.tagall` | Sends a visible member list with mentions | Bot must be a group admin |
