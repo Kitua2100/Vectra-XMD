@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SessionCommandRouter } from '../src/plugins/SessionCommandRouter.js';
 import { registerUtilityCommands } from '../src/plugins/registerUtilityCommands.js';
+import { registerBuiltins } from '../src/plugins/registerBuiltins.js';
 
 const authorize = (principal, sessionId) => {
   if (principal !== sessionId) throw new Error('Access denied');
@@ -12,7 +13,7 @@ function setup() {
   const socket = {
     sendMessage: async (...args) => { sent.push(args); }
   };
-  const router = registerUtilityCommands(new SessionCommandRouter({ authorize, prefix: '.' }), socket);
+  const router = registerUtilityCommands(registerBuiltins(new SessionCommandRouter({ authorize, prefix: '.' })), socket);
   return { router, socket, sent };
 }
 
