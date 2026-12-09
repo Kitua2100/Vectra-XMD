@@ -135,6 +135,9 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
           item.key.remoteJid !== 'status@broadcast') {
         await config.runWithSessionConfig(sessionConfig, async () => {
           const chatJid = item.key.remoteJid;
+          const isGroup = chatJid.endsWith('@g.us');
+          // Private mode suppresses all automated group presence/reactions.
+          if (isGroup && config.MODE !== 'public') return;
           try {
             if (config.ALWAYS_ONLINE === true && typeof socket.sendPresenceUpdate === 'function') {
               await socket.sendPresenceUpdate('available', chatJid);
@@ -176,6 +179,9 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
 
       const context = getVerifiedCommandChat(item?.key, socket);
       if (!context) continue;
+      // In private mode, do not process commands in any group. In public mode,
+      // getVerifiedCommandChat still enforces that the linked account sent it.
+      if (context.isGroup && config.MODE !== 'public') continue;
       const text = extractText(item.message);
       if (typeof text !== 'string') continue;
       try {
