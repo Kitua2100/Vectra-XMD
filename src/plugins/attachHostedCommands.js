@@ -56,7 +56,7 @@ function canonicalUserJid(value) {
 // Commands are accepted only from messages sent by the linked account itself.
 // Private commands are restricted to self-chat. Group commands additionally
 // require Baileys' participant field to identify the linked account as sender.
-function getVerifiedCommandChat(key, socket) {
+const attachedHostedSockets = new WeakMap();\n\nfunction getVerifiedCommandChat(key, socket) {
   if (key?.fromMe !== true || typeof key.remoteJid !== 'string') return null;
   const ownJids = [socket.user?.id, socket.user?.lid].map(canonicalUserJid).filter(Boolean);
   if (!ownJids.length) return null;
@@ -87,7 +87,7 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
   registerGroupCommands(router, socket);
   registerUtilityCommands(router, socket);
 
-  socket.ev.on('messages.upsert', async ({ type, messages = [] }) => {
+  const onMessagesUpsert = async ({ type, messages = [] }) => {
     if (type !== 'notify') return;
     for (const item of messages) {
       const context = getVerifiedCommandChat(item?.key, socket);
