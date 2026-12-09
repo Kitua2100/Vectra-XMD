@@ -11,10 +11,6 @@ function waitForPairingReady(socket, timeoutMs = 15_000) {
       if (typeof socket.ev.off === 'function') socket.ev.off('connection.update', onUpdate);
       else socket.ev.removeListener?.('connection.update', onUpdate);
     };
-    const initialUpdate = this.connections.getLastConnectionUpdate?.(sessionId);
-    if (typeof initialUpdate?.qr === "string" && initialUpdate.qr) {
-      this.qr.set(sessionId, initialUpdate.qr);
-    }
     const onUpdate = update => {
       if (typeof update.qr === 'string' && update.qr) {
         cleanup();
@@ -116,6 +112,10 @@ export class SessionAccessController {
   trackQR(sessionId, socket) {
     this.detachQR(sessionId);
     if (!socket?.ev?.on) return;
+    const initialUpdate = this.connections.getLastConnectionUpdate?.(sessionId);
+    if (typeof initialUpdate?.qr === "string" && initialUpdate.qr) {
+      this.qr.set(sessionId, initialUpdate.qr);
+    }
     const onUpdate = update => {
       if (update.connection === 'close') { this.qr.delete(sessionId); return; }
       if (this.connections.getSocket(sessionId) !== socket) return;
