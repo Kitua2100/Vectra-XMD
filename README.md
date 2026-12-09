@@ -3,6 +3,33 @@
 The `main` branch includes a private dashboard for managing
 assigned WhatsApp sessions and linking them with a phone-number code or QR code.
 
+## Connect your WhatsApp account
+
+**For people joining an existing Vectra server:** you do not need to install Node.js,
+clone this repository, or open an SSH tunnel. Ask the Vectra server owner for the
+official HTTPS pairing address. Only use a link supplied by the owner.
+
+1. Open the pairing address in your phone's browser.
+2. Enter your WhatsApp number with the country code (for example, `+254712345678`).
+3. Select **Link WhatsApp** and wait for the pairing code to appear.
+4. In WhatsApp, open **Linked devices → Link a device → Link with phone number instead**.
+5. Enter the code shown on the pairing page and wait for the page to report **connected**.
+6. Keep the pairing page private while linking. Never share your pairing code or QR image.
+
+If the owner provides QR pairing instead, open **Linked devices → Link a device**
+in WhatsApp and scan the QR shown on the trusted pairing page.
+
+**Can't connect?** Check that the number includes its country code, request a fresh
+code if the displayed one expires, and ask the server owner to check that hosted
+pairing is enabled and the service is online. Never send your WhatsApp verification
+code, pairing code, QR image, or session files to anyone.
+
+> **Server-owner note:** A public pairing URL is not automatically available just
+> because this repository is installed. Configure a real hostname, HTTPS/TLS,
+> the hosted pairing service, and the pairing-only Nginx route first. Complete the
+> live-account and isolation checks in the production runbook before sharing that URL.
+> Until then, access is limited to the private dashboard setup described below.
+
 ## Deployment
 
 For the hosted pairing deployment, service hardening, backups, TLS/Nginx setup, validation gates, and rollback steps, follow [the production deployment runbook](deployment/PRODUCTION_DEPLOYMENT.md). Do not expose the management listener directly to the internet.
@@ -83,7 +110,7 @@ Available hosted commands (replace the dot with your configured prefix):
 - **Group information:** `.gpinfo`, `.ginfo`, `.groupinfo`.
 - **Group administration:** `.tagall`, `.hidetag <message>`,
   `.promote`, `.admin`, `.demote`, `.unadmin`, `.kick`, `.remove`,
-  `.linkgc`, `.grouplink`, `.invite <international-number>`, `.add <international-number>`,
+  `.linkgc`, `.grouplink`, `.invite` (share link in group) or `.invite <international-number>` (send privately), `.add <international-number>`,
   `.revoke`, `.revokelink`, `.setdesc <description>`, `.setgroupname <name>`, `.group open|close`.
 
 Automatic status viewing is enabled by default for hosted sessions. Use `.autostatus off` to stop marking contacts' WhatsApp statuses as viewed, and `.autostatus on` to enable it again. This preference is saved per hosted session and restored after reconnects and service restarts.
