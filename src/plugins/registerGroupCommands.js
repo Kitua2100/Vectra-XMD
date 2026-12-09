@@ -166,6 +166,62 @@ export function registerGroupCommands(router, socket) {
   registerParticipantAction('unadmin', 'demote', 'Demotion');
   registerParticipantAction('kick', 'remove', 'Removal');
   registerParticipantAction('remove', 'remove', 'Removal');
+  let lastInviteAt = 0;
+  const sendGroupLink = async ({ chatJid, reply }) => {
+    try {
+      const metadata = await getGroupContext(socket, chatJid);
+      if (typeof socket.groupInviteCode !== 'function') throw new Error('WhatsApp invite links are unavailable.');
+      const code = await socket.groupInviteCode(chatJid);
+      if (typeof code !== 'string' || !/^[A-Za-z0-9_-]{8,64}$/.test(code)) throw new Error('WhatsApp returned an invalid group invite link.');
+      await socket.sendMessage(chatJid, {
+        text: 'https://chat.whatsapp.com/' + code + '\n\nGroup: ' + (metadata.subject || 'WhatsApp group')
+      });
+    } catch (error) {
+      await reply(error.message || 'Unable to retrieve the group invite link.');
+    }
+  };
+  router.register('linkgc', sendGroupLink);
+  router.register('grouplink', sendGroupLink);
+
+  const sendInviteToNumber = async ({ chatJid, args, reply }) => {
+    try {
+      const metadata = await getGroupContext(socket, chatJid);
+      const number = args.trim().replace(/^\+/, '');
+      if (!/^[1-9]\d{7,14}$/.test(number)) {
+        throw new Error('Usage: .invite 254712345678 (include country code, digits only).');
+      }
+      if (Date.now() - lastInviteAt < 15_000) {
+        throw new Error('Please wait 15 seconds before sending another group invitation.');
+      }
+      const code = await socket.groupInviteCode(chatJid);
+      if (typeof code !== 'string' || !/^[A-Za-z0-9_-]{8,64}$/.test(code)) throw new Error('WhatsApp returned an invalid group invite link.');
+      const targetJid = number + '@s.whatsapp.net';
+      await socket.sendMessage(targetJid, {
+        text: 'You have been invited to join "' + (metadata.subject || 'a WhatsApp group') +
+          '".\n\nJoin using this link: https://chat.whatsapp.com/' + code
+      });
+      lastInviteAt = Date.now();
+      await reply('Group invitation sent to +' + number + '.');
+    } catch (error) {
+      await reply(error.message || 'Unable to send the group invitation.');
+    }
+  };
+  router.register('invite', sendInviteToNumber);
+  router.register('add', sendInviteToNumber);
+
+  const revokeGroupLink = async ({ chatJid, reply }) => {
+    try {
+      await getGroupContext(socket, chatJid);
+      if (typeof socket.groupRevokeInvite !== 'function') throw new Error('WhatsApp invite-link revocation is unavailable.');
+      await socket.groupRevokeInvite(chatJid);
+      await reply('The group invite link has been revoked. Use .linkgc to get the new link.');
+    } catch (error) {
+      await reply(error.message || 'Unable to revoke the group invite link.');
+    }
+  };
+  router.register('revoke', revokeGroupLink);
+  router.register('revokelink', revokeGroupLink);
+
   router.register('setdesc', async ({ chatJid, args, reply }) => {
     try {
       await getGroupContext(socket, chatJid);
