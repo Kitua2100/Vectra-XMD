@@ -1,6 +1,6 @@
 # Vectra-XMD
 
-The `development/multi-user` branch includes a private dashboard for managing
+The `main` branch includes a private dashboard for managing
 assigned WhatsApp sessions and linking them with a phone-number code or QR code.
 
 ## Deployment
