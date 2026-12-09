@@ -234,3 +234,43 @@ test('hosted command listeners attach once and clean up when the socket closes',
   assert.notEqual(replacement, first);
   assert.equal(ev.listenerCount('messages.upsert'), 1);
 });
+
+
+test('hosted group invite commands require admin and send/revoke scoped invite links', async () => {
+  const ev = new EventEmitter();
+  const sent = [];
+  const ownJid = '254700000000@s.whatsapp.net';
+  const groupJid = '120363000000000000@g.us';
+  const socket = {
+    ev,
+    user: { id: ownJid },
+    sendMessage: async (...args) => sent.push(args),
+    groupMetadata: async () => ({
+      subject: 'Invite Test Group',
+      participants: [{ id: ownJid, admin: 'admin' }]
+    }),
+    groupInviteCode: async () => 'AbCd1234',
+    groupRevokeInvite: async () => { socket.revoked = true; }
+  };
+  attachHostedCommands({ authorize }, 'alice', socket);
+  const emit = async (id, text) => {
+    ev.emit('messages.upsert', { type: 'notify', messages: [{
+      key: { remoteJid: groupJid, participant: ownJid, fromMe: true, id },
+      message: { conversation: text }
+    }] });
+    await flush();
+  };
+
+  await emit('link-1', '.linkgc');
+  assert.match(sent[0][1].text, /https:\\/\\/chat\\.whatsapp\\.com\\/AbCd1234/);
+  assert.equal(sent[0][0], groupJid);
+
+  await emit('invite-1', '.invite 254712345678');
+  assert.equal(sent[1][0], '254712345678@s.whatsapp.net');
+  assert.match(sent[1][1].text, /Invite Test Group/);
+  assert.match(sent[1][1].text, /AbCd1234/);
+
+  await emit('revoke-1', '.revoke');
+  assert.equal(socket.revoked, true);
+  assert.match(sent[2][1].text, /invite link has been revoked/i);
+});
