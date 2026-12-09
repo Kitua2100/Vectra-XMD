@@ -4,6 +4,8 @@ import { registerBuiltins } from './registerBuiltins.js';
 import { registerGroupCommands } from './registerGroupCommands.js';
 import { registerUtilityCommands } from './registerUtilityCommands.js';
 
+const attachedHostedSockets = new WeakMap();
+
 function unwrapMessage(message) {
   let current = message;
   for (let i = 0; i < 5; i += 1) {
@@ -56,7 +58,7 @@ function canonicalUserJid(value) {
 // Commands are accepted only from messages sent by the linked account itself.
 // Private commands are restricted to self-chat. Group commands additionally
 // require Baileys' participant field to identify the linked account as sender.
-const attachedHostedSockets = new WeakMap();\n\nfunction getVerifiedCommandChat(key, socket) {
+function getVerifiedCommandChat(key, socket) {
   if (key?.fromMe !== true || typeof key.remoteJid !== 'string') return null;
   const ownJids = [socket.user?.id, socket.user?.lid].map(canonicalUserJid).filter(Boolean);
   if (!ownJids.length) return null;
@@ -74,7 +76,19 @@ const attachedHostedSockets = new WeakMap();\n\nfunction getVerifiedCommandChat(
   return null;
 }
 
+function removeListener(ev, event, listener) {
+  if (typeof ev.off === 'function') ev.off(event, listener);
+  else ev.removeListener?.(event, listener);
+}
+
 export function attachHostedCommands(access, sessionId, socket, sessionOverrides = {}) {
+  if (!socket?.ev?.on) throw new Error('WhatsApp socket event stream is required');
+  const existing = attachedHostedSockets.get(socket);
+  if (existing) {
+    if (existing.sessionId !== sessionId) throw new Error('Socket is already attached to another session');
+    return existing.router;
+  }
+
   const sessionConfig = config.createSessionConfig(sessionOverrides);
   sessionConfig.HOSTED_SESSION = true;
   sessionConfig.OWNER_NUMBER = typeof sessionOverrides.OWNER_NUMBER === 'string'
@@ -87,8 +101,8 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
   registerGroupCommands(router, socket);
   registerUtilityCommands(router, socket);
 
-  const onMessagesUpsert = async ({ type, messages = [] }) => {
-    if (type !== 'notify') return;
+  const onMessagesUpsert = async ({ type, messages = [] } = {}) => {
+    if (type !== 'notify' || !Array.isArray(messages)) return;
     for (const item of messages) {
       const context = getVerifiedCommandChat(item?.key, socket);
       if (!context) continue;
@@ -112,6 +126,17 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
         console.error('Hosted command failed:', error?.message || 'unknown error');
       }
     }
-  });
+  };
+
+  const onConnectionUpdate = update => {
+    if (update?.connection !== 'close') return;
+    removeListener(socket.ev, 'messages.upsert', onMessagesUpsert);
+    removeListener(socket.ev, 'connection.update', onConnectionUpdate);
+    attachedHostedSockets.delete(socket);
+  };
+
+  socket.ev.on('messages.upsert', onMessagesUpsert);
+  socket.ev.on('connection.update', onConnectionUpdate);
+  attachedHostedSockets.set(socket, { sessionId, router });
   return router;
 }
