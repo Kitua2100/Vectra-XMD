@@ -5,6 +5,7 @@ import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createMultiUserApp } from '../src/app/createMultiUserApp.js';
+import { HostedPairing } from '../src/app/HostedPairing.js';
 
 test('hosted pairing isolates status and starts the linked session command router', async () => {
   const dir = await mkdtemp(path.join(tmpdir(), 'vectra-pair-'));
@@ -93,6 +94,51 @@ test('hosted pairing isolates status and starts the linked session command route
     assert.equal(app.sessionManager.getStats().total, 1);
   } finally {
     await app.shutdown();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('hosted restore continues when one registered account cannot reconnect', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'vectra-restore-'));
+  const ids = ['hosted_first', 'hosted_second'];
+  const calls = [];
+  const warnings = [];
+  const statuses = new Map(ids.map(id => [id, 'disconnected']));
+  try {
+    for (const id of ids) {
+      await mkdir(path.join(dir, id), { recursive: true });
+      await writeFile(path.join(dir, id, 'creds.json'), '{"registered":true}');
+    }
+    const access = {
+      ownershipStore: {
+        list: () => ids.map(sessionId => ({ sessionId, principalId: sessionId }))
+      },
+      connect: async (principalId, sessionId) => {
+        calls.push(sessionId);
+        if (sessionId === 'hosted_first') throw new Error('temporary connection failure');
+        statuses.set(sessionId, 'connecting');
+      },
+      sessions: {
+        getSession: id => statuses.has(id) ? { id } : null,
+        updateStatus: (id, status) => statuses.set(id, status)
+      }
+    };
+    const pairing = new HostedPairing({
+      access,
+      authDir: dir,
+      logger: { warn: (...args) => warnings.push(args) }
+    });
+    const results = await pairing.restore();
+
+    assert.deepEqual(calls, ids);
+    assert.deepEqual(results, [
+      { sessionId: 'hosted_first', status: 'error' },
+      { sessionId: 'hosted_second', status: 'started' }
+    ]);
+    assert.equal(statuses.get('hosted_first'), 'error');
+    assert.equal(statuses.get('hosted_second'), 'connecting');
+    assert.equal(warnings.length, 1);
+  } finally {
     await rm(dir, { recursive: true, force: true });
   }
 });
