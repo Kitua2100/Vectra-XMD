@@ -110,7 +110,7 @@ Available hosted commands (replace the dot with your configured prefix):
 - **Group information:** `.gpinfo`, `.ginfo`, `.groupinfo`.
 - **Group administration:** `.tagall`, `.hidetag <message>`,
   `.promote`, `.admin`, `.demote`, `.unadmin`, `.kick`, `.remove`,
-  `.linkgc`, `.grouplink`, `.invite` (share link in group) or `.invite <international-number>` (send privately), `.add <international-number>`,
+  `.join <WhatsApp-invite-link-or-code>` (run in self-chat), `.exit` (run inside the group Vectra should leave), `.linkgc`, `.grouplink`, `.invite` (share link in group) or `.invite <international-number>` (send privately), `.add <international-number>`,
   `.revoke`, `.revokelink`, `.setdesc <description>`, `.setgroupname <name>`, `.group open|close`.
 
 Automatic status viewing is enabled by default for hosted sessions. Use `.autostatus off` to stop marking contacts' WhatsApp statuses as viewed, and `.autostatus on` to enable it again. This preference is saved per hosted session and restored after reconnects and service restarts.
