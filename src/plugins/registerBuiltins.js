@@ -108,6 +108,25 @@ Current auto-view status: ${config.AUTO_STATUS_SEEN ? 'ON' : 'OFF'}`);
   router.register('statusview', autoStatus);
 
 
+  router.register('repo', async ({ reply }) => reply(
+    `╭───「 VECTRA-XMD 」───
+│
+│ 🚀 *VECTRA-XMD*
+│
+│ 📂 *Developer Repository:*
+│ https://github.com/Kitua2100/Vectra-XMD
+│
+│ 💬 *For queries or bug reports:*
+│ https://wa.me/254717640862
+│
+│ 🛠️ VECTRA-XMD is actively
+│ under development!
+│
+│ © VECTRA-XMD
+╰────────────────────`
+  ));
+
+
 
   return router;
 }
