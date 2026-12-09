@@ -67,7 +67,8 @@ export class HostedPreferencesStore {
     this.validateId(sessionId);
     const saved = this.preferences.get(sessionId) ?? {};
     return {
-      AUTO_STATUS_SEEN: saved.AUTO_STATUS_SEEN ?? true,\n      AUTO_READ: saved.AUTO_READ ?? false,
+      AUTO_STATUS_SEEN: saved.AUTO_STATUS_SEEN ?? true,
+      AUTO_READ: saved.AUTO_READ ?? false,
       ...(saved.PREFIX === undefined ? {} : { PREFIX: saved.PREFIX })
     };
   }
@@ -75,7 +76,7 @@ export class HostedPreferencesStore {
   set(sessionId, key, value) {
     this.ensureLoaded();
     this.validateId(sessionId);
-    const valid = key === 'AUTO_STATUS_SEEN'
+    const valid = ['AUTO_STATUS_SEEN', 'AUTO_READ'].includes(key)
       ? typeof value === 'boolean'
       : key === 'PREFIX' && validPrefix(value);
     if (!valid) throw new Error('Unsupported hosted preference');
