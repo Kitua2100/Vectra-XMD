@@ -43,7 +43,6 @@ export class HostedPreferencesStore {
           (value.AUTO_STATUS_SEEN !== undefined && typeof value.AUTO_STATUS_SEEN !== 'boolean') ||
           (value.AUTO_READ !== undefined && typeof value.AUTO_READ !== 'boolean') ||
           ['ALWAYS_ONLINE', 'AUTO_TYPING', 'AUTO_RECORDING', 'AUTO_REACT', 'REJECT_CALL'].some(key => value[key] !== undefined && typeof value[key] !== 'boolean') ||
-          ['ALWAYS_ONLINE', 'AUTO_TYPING', 'AUTO_RECORDING', 'AUTO_REACT', 'REJECT_CALL'].some(key => value[key] !== undefined && typeof value[key] !== 'boolean') ||
           (value.PREFIX !== undefined && !validPrefix(value.PREFIX))) {
         throw new Error('Invalid hosted session preferences');
       }
