@@ -69,8 +69,10 @@ node --test tests/*.test.js
 The hosted pairing flow is opt-in. It creates an isolated session for each
 successful link and keeps its credentials on your server. Users enter their
 phone number at the pairing URL, confirm the code in WhatsApp, and can test
-their bot with `!ping` in their WhatsApp self-chat. The hosted runtime
-currently supports `!ping` and `!help`.
+their bot with `.ping` in their WhatsApp self-chat. The hosted runtime
+intentionally uses only the isolated built-in command router and currently
+supports `.ping` and `.help` (or the configured prefix). Legacy plugins are
+not loaded into hosted sessions.
 
 Set `VECTRA_HOSTED_PAIRING=1` on the management process and run it as a
 persistent service. Use [the pairing-only Nginx example](deployment/nginx-pairing.conf.example)
