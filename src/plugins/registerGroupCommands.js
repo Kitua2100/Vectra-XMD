@@ -93,7 +93,7 @@ export function registerGroupCommands(router, socket) {
       const metadata = await socket.groupMetadata(chatJid);
       if (!Array.isArray(metadata?.participants)) throw new Error('WhatsApp returned invalid group information.');
       const admins = metadata.participants.filter(isAdmin);
-      const owner = metadata.owner ? `@ ${metadata.owner.split('@')[0]}` : 'Unknown';
+      const owner = metadata.owner ? metadata.owner.split('@')[0] : 'Unknown';
       const description = metadata.desc?.trim() || 'No description';
       await reply(
         `*GROUP INFORMATION*\\n\\n*Name:* ${metadata.subject || 'Unknown'}\\n*Group ID:* ${chatJid}\\n*Description:* ${description}\\n*Created:* ${formatDate(metadata.creation)}\\n*Owner:* ${owner}\\n*Members:* ${metadata.participants.length}\\n*Admins:* ${admins.length}`
