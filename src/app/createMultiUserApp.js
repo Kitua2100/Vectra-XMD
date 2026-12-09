@@ -1,6 +1,5 @@
 import path from 'node:path';
 import { HostedPairing } from './HostedPairing.js';
-import { attachLegacyPlugins } from '../plugins/attachLegacyPlugins.js';
 import { attachHostedCommands } from '../plugins/attachHostedCommands.js';
 import AuditLog from '../core/AuditLog.js';
 import SessionManager from '../core/SessionManager.js';
@@ -39,8 +38,10 @@ export async function createMultiUserApp({
     onSocket(id, socket) {
       accessController.trackQR(id, socket);
       if (enableHostedPairing && id.startsWith('hosted_') && ownershipStore.getOwner(id) === id) {
+        // Hosted accounts run only the isolated, reviewed command router.
+        // Do not attach the legacy plugin pipeline: several legacy plugins
+        // retain process-wide state and are not approved for multi-user use.
         attachHostedCommands(accessController, id, socket);
-        attachLegacyPlugins(accessController, id, socket);
       }
     }
   }) : null;

@@ -12,7 +12,9 @@ export class SocketFactory {
   constructor({
     authStore = new AuthStore(),
     makeSocket = makeWASocket,
-    browser = Browsers.ubuntu("Vectra-XMD"),
+    // Use a standard browser identity. A product-specific label here can be
+    // advertised in companion_platform_display and rejected during pairing.
+    browser = Browsers.ubuntu("Chrome"),
     getWhatsAppVersion = () => fetchLatestWaWebVersion({
       signal: AbortSignal.timeout(versionTimeoutMs)
     }),
@@ -43,11 +45,7 @@ export class SocketFactory {
       throw new Error("Current WhatsApp Web version is unavailable");
     }
 
-    const {
-      state,
-      saveCreds
-    } = await this.authStore.load(sessionId);
-
+    const { state, saveCreds } = await this.authStore.load(sessionId);
     const socket = await this.makeSocket({
       auth: state,
       browser: this.browser,
@@ -57,11 +55,7 @@ export class SocketFactory {
       syncFullHistory: false
     });
 
-    if (
-      !socket ||
-      typeof socket.end !== "function" ||
-      typeof socket.ev?.on !== "function"
-    ) {
+    if (!socket || typeof socket.end !== "function" || typeof socket.ev?.on !== "function") {
       throw new Error("Socket factory returned an invalid socket");
     }
 
@@ -69,10 +63,7 @@ export class SocketFactory {
       try {
         await saveCreds();
       } catch (error) {
-        this.logger.error(
-          `Credential save failed for session ${sessionId}`,
-          error
-        );
+        this.logger.error(`Credential save failed for session ${sessionId}`, error);
       }
     });
 

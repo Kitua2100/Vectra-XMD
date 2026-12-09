@@ -1,6 +1,6 @@
 # Production deployment runbook
 
-This runbook deploys the **hosted pairing-only** interface behind Nginx. It does not make the full multi-user bot release-ready. The release candidate still requires live WhatsApp pairing, credential-recovery, isolation, persistence, backup/restore, and security validation before public onboarding.
+This runbook deploys the **hosted pairing-only** interface behind Nginx. It does not make the full multi-user bot release-ready. The release candidate still requires live WhatsApp pairing, credential-recovery, persistence, backup/restore, and security validation before public onboarding. Hosted sessions deliberately do not load the legacy plugin pipeline; only the isolated built-in command router is enabled.
 
 ## 1. Pre-deployment gates
 
@@ -95,10 +95,10 @@ The example intentionally proxies only the hosted pairing page and its required 
 - Run `npm audit --omit=dev` and investigate every reported vulnerability.
 - Test the pairing flow with an account you own. Confirm the code/QR is visible only to the initiating browser and never appears in logs or another user's session.
 - Confirm a successful link survives a controlled service restart and that a second user cannot read, control, or revoke the first user's session.
-- With the default prefix (`.`), verify `.ping` and `.help` only. If `PREFIX` is overridden in the environment, use that configured prefix instead. The hosted runtime currently does not provide the complete legacy plugin command set.
+- With the default prefix (`.`), verify `.ping` and `.help` only. If `PREFIX` is overridden in the environment, use that configured prefix instead. The hosted runtime intentionally does not load the legacy plugin command set.
 - Review logs for secrets before sharing any output: `sudo journalctl -u vectra -n 100 --no-pager`.
 
-**Do not advertise this as a fully functional public multi-user bot yet.** The legacy plugin/message pipeline is not fully isolated per user, and real-world pairing, recovery, storage durability, backups, monitoring, load, and security review remain release gates. Baileys is an unofficial WhatsApp integration and may carry account/service risk; evaluate the official WhatsApp Business Platform for production use.
+**Do not advertise this as a fully functional public multi-user bot yet.** The legacy plugin/message pipeline remains excluded from hosted sessions until every plugin's process-wide state and permissions have been reviewed. Real-world pairing, recovery, storage durability, backups, monitoring, load, and security review remain release gates. Baileys is an unofficial WhatsApp integration and may carry account/service risk; evaluate the official WhatsApp Business Platform for production use.
 
 ## 7. Rollback
 

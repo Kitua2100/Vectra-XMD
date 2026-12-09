@@ -73,7 +73,11 @@ test('backoff increases and stops at attempt limit', async () => {
   x.sockets.get('one').ev.emit('connection.update', { connection: 'close' });
   assert.equal(x.timers.size, 0);
   assert.equal(x.manager.getStatus('one'), 'error');
-  await x.supervisor.stop('one');
+  assert.equal(x.supervisor.active.has('one'), false);
+  // Exhaustion must not leave a stale supervisor entry blocking manual retry.
+  await x.supervisor.start('one');
+  assert.equal(x.manager.getStatus('one'), 'connecting');
+  await x.supervisor.shutdown();
 });
 
 test('open resets retry count and sessions are independent', async () => {

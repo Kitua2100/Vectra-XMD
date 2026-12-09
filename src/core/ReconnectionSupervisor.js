@@ -38,7 +38,6 @@ export class ReconnectionSupervisor {
     const socket = this.manager.getSocket(sessionId);
     if (!socket || entry.stopped || this.active.get(sessionId) !== entry) return;
     this.onSocket?.(sessionId, socket);
-    // The manager's own listener runs first, and updates its status on close.
     const listener = update => {
       if (entry.stopped || this.active.get(sessionId) !== entry || entry.socket !== socket) return;
       if (update.connection === 'open') {
@@ -46,7 +45,11 @@ export class ReconnectionSupervisor {
       } else if (update.connection === 'close') {
         this.detach(entry);
         const code = update.lastDisconnect?.error?.output?.statusCode;
-        if (code === DisconnectReason.loggedOut) { this.active.delete(sessionId); entry.stopped = true; return; }
+        if (code === DisconnectReason.loggedOut) {
+          this.active.delete(sessionId);
+          entry.stopped = true;
+          return;
+        }
         this.schedule(sessionId, entry);
       }
     };
@@ -72,6 +75,11 @@ export class ReconnectionSupervisor {
       if (this.manager.sessionManager.getSession(sessionId)) {
         this.manager.sessionManager.updateStatus(sessionId, 'error');
       }
+      // Exhaustion ends this supervisor entry, not the session itself. Owners
+      // can explicitly start a fresh connection attempt without a stale entry.
+      entry.stopped = true;
+      this.active.delete(sessionId);
+      this.detach(entry);
       return;
     }
     const delay = Math.min(this.maxDelayMs, this.baseDelayMs * 2 ** entry.attempts);
