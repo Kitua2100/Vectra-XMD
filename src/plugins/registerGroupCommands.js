@@ -88,7 +88,7 @@ function formatDate(timestamp) {
 }
 
 export function registerGroupCommands(router, socket) {
-  router.register('gpinfo', async ({ chatJid, reply }) => {
+  const groupInfo = async ({ chatJid, reply }) => {
     try {
       const metadata = await socket.groupMetadata(chatJid);
       if (!Array.isArray(metadata?.participants)) throw new Error('WhatsApp returned invalid group information.');
@@ -134,7 +134,7 @@ export function registerGroupCommands(router, socket) {
       try {
         const metadata = await getGroupContext(socket, chatJid);
         const targets = resolveTargets(args, message, metadata.participants);
-        if (action === 'remove') {
+        const ownJids = [socket.user?.id, socket.user?.lid].map(canonicalJid).filter(Boolean);\n        if (action === 'demote' && targets.some(item => ownJids.includes(canonicalJid(item.id)))) {\n          throw new Error('Vectra cannot demote itself with this command.');\n        }\n        if (action === 'remove') {
           const owner = canonicalJid(metadata.owner);
           const ownJids = [socket.user?.id, socket.user?.lid].map(canonicalJid).filter(Boolean);
           if (targets.some(item => ownJids.includes(canonicalJid(item.id)))) {
