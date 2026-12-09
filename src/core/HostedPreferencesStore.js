@@ -79,7 +79,7 @@ export class HostedPreferencesStore {
   async persist(next) {
     const directory = path.dirname(this.filePath);
     const temporary = path.join(directory, `.hosted-preferences-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}.tmp`);
-    const content = JSON.stringify({ version: 1, preferences: Object.fromEntries(next) }, null, 2) + '\\n';
+    const content = JSON.stringify({ version: 1, preferences: Object.fromEntries(next) }, null, 2) + '\n';
     try {
       await fs.writeFile(temporary, content, { mode: 0o600, flag: 'wx' });
       await fs.rename(temporary, this.filePath);
