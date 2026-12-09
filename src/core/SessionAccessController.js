@@ -1,3 +1,34 @@
+/** Wait until Baileys has completed the initial handshake and emitted a QR
+ * challenge. Calling requestPairingCode before this point can race the socket
+ * startup and produce a code that WhatsApp immediately rejects.
+ */
+function waitForPairingReady(socket, timeoutMs = 15_000) {
+  if (!socket?.ev?.on) return Promise.reject(new Error('WhatsApp event stream unavailable'));
+  return new Promise((resolve, reject) => {
+    let timer;
+    const cleanup = () => {
+      if (timer) clearTimeout(timer);
+      if (typeof socket.ev.off === 'function') socket.ev.off('connection.update', onUpdate);
+      else socket.ev.removeListener?.('connection.update', onUpdate);
+    };
+    const onUpdate = update => {
+      if (typeof update.qr === 'string' && update.qr) {
+        cleanup();
+        resolve();
+      } else if (update.connection === 'close') {
+        cleanup();
+        reject(new Error('WhatsApp connection closed before pairing was ready'));
+      }
+    };
+    socket.ev.on('connection.update', onUpdate);
+    timer = setTimeout(() => {
+      cleanup();
+      reject(new Error('Timed out waiting for WhatsApp pairing readiness'));
+    }, timeoutMs);
+    timer.unref?.();
+  });
+}
+
 /**
  * Authorization boundary for modular sessions.
  * The caller must supply a trusted, authenticated principal ID; never use
@@ -111,11 +142,12 @@ export class SessionAccessController {
     this.authorize(principalId, sessionId);
     const socket = this.connections.getSocket(sessionId);
     if (!socket) throw new Error('Session is not connecting');
-    // Baileys can return a socket before WhatsApp is ready for companion registration.
-    if (!socket.authState?.creds?.registered && !this.qr.has(sessionId) &&
-        typeof socket.waitForConnectionUpdate === 'function') {
+    // The Baileys socket is returned before its WhatsApp handshake necessarily
+    // finishes. Wait for the QR challenge event (or an already observed QR)
+    // before requesting the phone-number pairing code.
+    if (!socket.authState?.creds?.registered && !this.qr.has(sessionId)) {
       try {
-        await socket.waitForConnectionUpdate(async update => Boolean(update.qr), 10_000);
+        await waitForPairingReady(socket);
       } catch {
         throw Object.assign(new Error('WhatsApp is not ready to pair. Wait a moment and try again.'), { status: 409 });
       }
