@@ -20,6 +20,7 @@ These commands are native hosted handlers; they do not dynamically import legacy
 | `.ebinary`, `.dbinary` | Converts text to/from binary code points | Input length and Unicode range validated |
 | `.cal`, `.calc` | Evaluates basic arithmetic | Dedicated parser; no `eval` or `new Function`; expression and result bounds |
 | `.toqr` | Generates a QR PNG in the current chat | Input length limited; in-memory image generation |
+| `.readqr` | Decodes a quoted QR image | In-memory processing; 3 MB input and 12 MP dimension limits; no disk writes |
 | `.autostatus`, `.autoview`, `.statusview` | Enables/disables automatic status viewing | Per-session preference is persisted; own statuses and duplicate status IDs are ignored |
 | `.ping` | Replies with message age in milliseconds when available | Only verified messages from the linked account |
 | `.help`, `.menu`, `.commands` | Lists commands registered in the active hosted router | Generated from the router registry; does not advertise unregistered legacy commands |
@@ -62,7 +63,7 @@ The native hosted auto-status handler is enabled and session-isolated. Other leg
 
 The next review batches should be:
 
-- **Utility / informational:** owner contact, QR reading, group invite link and remaining informational commands.
+- **Utility / informational:** owner contact, group invite link and remaining informational commands.
 - **Media:** sticker, take, image tools, audio effects, downloads and YouTube playback; enforce size/time/concurrency limits and per-session state.
 - **AI / search:** Gemini, GPT, image search, IMDb, lyrics and GitHub lookup; remove hard-coded credentials, add timeouts, and isolate histories by session.
 - **Owner / automation:** mode, prefix, report, auto-read, auto-typing, anti-call, welcome and block controls; authorize against the linked session and persist settings.
