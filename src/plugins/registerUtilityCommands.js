@@ -1,4 +1,7 @@
 import QRCode from 'qrcode';
+import { Jimp } from 'jimp';
+import jsQR from 'jsqr';
+import { downloadMediaMessage } from '@whiskeysockets/baileys';
 
 function tokenizeExpression(source) {
   const normalized = source.replace(/[×]/g, '*').replace(/[÷]/g, '/').replace(/π/g, 'pi');
@@ -72,7 +75,7 @@ function calculate(source) {
   return result;
 }
 
-export function registerUtilityCommands(router, socket) {
+export function registerUtilityCommands(router, socket, { downloadQuotedMedia = message => downloadMediaMessage(message, 'buffer', {}) } = {}) {
   router.register('ebinary', async ({ args, reply }) => {
     if (!args.trim()) return reply('Usage: .ebinary text to encode');
     if (args.length > 1000) return reply('Text is too long (maximum 1000 characters).');
@@ -109,6 +112,50 @@ export function registerUtilityCommands(router, socket) {
   };
   router.register('cal', calculateCommand);
   router.register('calc', calculateCommand);
+
+  router.register('readqr', async ({ message, chatJid, reply }) => {
+    const content = message?.message?.ephemeralMessage?.message
+      ?? message?.message?.viewOnceMessage?.message
+      ?? message?.message?.viewOnceMessageV2?.message
+      ?? message?.message
+      ?? {};
+    const contextInfo = content.extendedTextMessage?.contextInfo
+      ?? content.imageMessage?.contextInfo
+      ?? {};
+    const quotedContent = contextInfo.quotedMessage?.ephemeralMessage?.message
+      ?? contextInfo.quotedMessage?.viewOnceMessage?.message
+      ?? contextInfo.quotedMessage
+      ?? {};
+    if (!quotedContent.imageMessage) {
+      return reply('Reply to an image containing a QR code, then send .readqr.');
+    }
+    try {
+      const quoted = {
+        key: {
+          remoteJid: chatJid,
+          id: contextInfo.stanzaId,
+          participant: contextInfo.participant,
+          fromMe: false
+        },
+        message: contextInfo.quotedMessage
+      };
+      const buffer = await downloadQuotedMedia(quoted);
+      if (!Buffer.isBuffer(buffer) || buffer.length === 0 || buffer.length > 3 * 1024 * 1024) {
+        throw new Error('Image must be smaller than 3 MB.');
+      }
+      const image = await Jimp.read(buffer);
+      const width = image.bitmap.width;
+      const height = image.bitmap.height;
+      if (!width || !height || width * height > 12_000_000) {
+        throw new Error('Image dimensions are too large to process safely.');
+      }
+      const decoded = jsQR(new Uint8ClampedArray(image.bitmap.data), width, height);
+      if (!decoded?.data) return reply('QR code not found or could not be decoded.');
+      await reply('Decoded QR code:\n' + decoded.data.slice(0, 4000));
+    } catch (error) {
+      await reply(error.message || 'Unable to process this image.');
+    }
+  });
 
   router.register('toqr', async ({ args, chatJid, message, reply }) => {
     const value = args.trim();
