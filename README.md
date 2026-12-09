@@ -75,11 +75,11 @@ are not loaded into hosted sessions.
 
 Available hosted commands (replace the dot with your configured prefix):
 
-- **General:** `.ping`, `.help`, `.menu`, `.commands`, `.alive`,
-  `.uptime`, `.runtime`, `.info`, `.setprefix <prefix>`.
+- **General:** `.ping`, `.help`, `.menu`, `.alive`, `.uptime`.
+- **Utilities:** `.cal`, `.calc`, `.ebinary`, `.dbinary`, `.toqr`.
 - **Group information:** `.gpinfo`, `.ginfo`, `.groupinfo`.
 - **Group administration:** `.tagall`, `.hidetag <message>`,
-  `.promote`, `.demote`, `.kick`, `.remove`,
+  `.promote`, `.admin`, `.demote`, `.unadmin`, `.kick`, `.remove`,
   `.setdesc <description>`, `.setgroupname <name>`.
 
 Commands in private chats must be sent by the linked account to its own
