@@ -95,6 +95,7 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
     ? sessionOverrides.OWNER_NUMBER.replace(/[^0-9]/g, '')
     : '';
   const viewedStatusIds = new Set();
+  const viewedMessageIds = new Set();
   const router = registerBuiltins(new SessionCommandRouter({
     authorize: (principal, id) => access.authorize(principal, id),
     prefix: () => config.PREFIX
@@ -123,6 +124,27 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
           }
         });
         continue;
+      }
+
+      if (item?.key?.fromMe !== true &&
+          typeof item?.key?.remoteJid === 'string' &&
+          /@(?:s\.whatsapp\.net|lid|g\.us)$/.test(item.key.remoteJid) &&
+          typeof item?.key?.id === 'string' &&
+          config.AUTO_READ === true &&
+          typeof socket.readMessages === 'function') {
+        await config.runWithSessionConfig(sessionConfig, async () => {
+          const dedupeKey = item.key.remoteJid + ':' + item.key.id;
+          if (config.AUTO_READ !== true || viewedMessageIds.has(dedupeKey)) return;
+          try {
+            await socket.readMessages([item.key]);
+            viewedMessageIds.add(dedupeKey);
+            if (viewedMessageIds.size > 2000) {
+              viewedMessageIds.delete(viewedMessageIds.values().next().value);
+            }
+          } catch (error) {
+            console.error('Hosted auto-read failed:', error?.message || 'unknown error');
+          }
+        });
       }
 
       const context = getVerifiedCommandChat(item?.key, socket);
