@@ -75,14 +75,14 @@ are not loaded into hosted sessions.
 
 Available hosted commands (replace the dot with your configured prefix):
 
-- **General:** `.ping`, `.help`, `.menu`, `.commands`, `.alive`, `.uptime`, `.runtime`, `.info`, `.setprefix <prefix>`.
+- **General:** `.ping`, `.help`, `.menu`, `.commands`, `.alive`, `.uptime`, `.runtime`, `.info`, `.setprefix <prefix>`, `.autostatus on|off` (aliases: `.autoview`, `.statusview`).
 - **Utilities:** `.cal`, `.calc`, `.ebinary`, `.dbinary`, `.toqr`.
 - **Group information:** `.gpinfo`, `.ginfo`, `.groupinfo`.
 - **Group administration:** `.tagall`, `.hidetag <message>`,
   `.promote`, `.admin`, `.demote`, `.unadmin`, `.kick`, `.remove`,
   `.setdesc <description>`, `.setgroupname <name>`.
 
-Commands in private chats must be sent by the linked account to its own
+Automatic status viewing is enabled by default for hosted sessions. Use `.autostatus off` to stop marking contacts' WhatsApp statuses as viewed, and `.autostatus on` to enable it again. This preference is saved per hosted session and restored after reconnects and service restarts.\n\nCommands in private chats must be sent by the linked account to its own
 self-chat. Group commands must be sent by the linked account in the target
 group. Vectra must be a group admin for moderation and tagging actions.
 
