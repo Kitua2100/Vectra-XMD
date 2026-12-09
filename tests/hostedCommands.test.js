@@ -272,5 +272,5 @@ test('hosted group invite commands require admin and send/revoke scoped invite l
 
   await emit('revoke-1', '.revoke');
   assert.equal(socket.revoked, true);
-  assert.match(sent[2][1].text, /invite link has been revoked/i);
+  assert.match(sent.at(-1)[1].text, /invite link has been revoked/i);
 });
