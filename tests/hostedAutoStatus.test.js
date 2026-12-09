@@ -8,7 +8,7 @@ const authorize = (principal, sessionId) => {
 };
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
-function makeSocket(id) {
+function makeSocket(id, options = {}) {
   const ev = new EventEmitter();
   const reads = [];
   const sent = [];
@@ -19,7 +19,7 @@ function makeSocket(id) {
     sendMessage: async (...args) => sent.push(args),
     readMessages: async keys => reads.push(...keys)
   };
-  attachHostedCommands({ authorize }, id, socket);
+  attachHostedCommands({ authorize }, id, socket, options.preferences ?? {}, options);
   return { ev, reads, sent, jid };
 }
 
@@ -83,4 +83,15 @@ test('autostatus requires an explicit on or off argument', async () => {
   assert.match(session.sent[0][1].text, /Usage:/);
   assert.match(session.sent[0][1].text, /Current auto-view status: ON/);
   assert.ok(session.sent[0][1].text.includes('.autostatus on|off'));
+});
+
+test('auto-status command persists the preference through its storage callback', async () => {
+  const saved = [];
+  const session = makeSocket('alice', {
+    onPreferenceChange: async (key, value) => saved.push([key, value])
+  });
+  await command(session, '.autostatus off');
+  assert.deepEqual(saved, [['AUTO_STATUS_SEEN', false]]);
+  await command(session, '.autostatus on');
+  assert.deepEqual(saved, [['AUTO_STATUS_SEEN', false], ['AUTO_STATUS_SEEN', true]]);
 });
