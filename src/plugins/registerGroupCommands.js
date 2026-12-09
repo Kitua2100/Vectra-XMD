@@ -108,7 +108,7 @@ export function registerGroupCommands(router, socket) {
       const metadata = await getGroupContext(socket, chatJid);
       const members = metadata.participants.slice(0, MAX_GROUP_MENTIONS);
       const mentions = members.map(item => item.id);
-      const roster = members.map(item => `@ ${item.id.split('@')[0]}`).join('\\n');
+      const roster = members.map(item => `@${item.id.split('@')[0]}`).join('\\n');
       const note = args.trim() || 'Attention everyone';
       const text = `乂 *Attention Everyone* 乂\\n\\n*Message:* ${note}\\n\\n${roster}`;
       await socket.sendMessage(chatJid, { text, mentions }, { quoted: message });
