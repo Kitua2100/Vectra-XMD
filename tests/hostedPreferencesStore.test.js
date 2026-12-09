@@ -12,14 +12,26 @@ test('hosted preferences survive reload and remain session-scoped', async () => 
     const first = await new HostedPreferencesStore({ filePath }).load();
     assert.deepEqual(first.get('hosted_alice'), {
       AUTO_STATUS_SEEN: true,
-      AUTO_READ: false
+      AUTO_READ: false,
+      ALWAYS_ONLINE: false,
+      AUTO_TYPING: true,
+      AUTO_RECORDING: false,
+      AUTO_REACT: false,
+      REJECT_CALL: false
     });
     await first.set('hosted_alice', 'AUTO_STATUS_SEEN', false);
     await first.set('hosted_alice', 'AUTO_READ', true);
+    await first.set('hosted_alice', 'AUTO_TYPING', true);
+    await first.set('hosted_alice', 'REJECT_CALL', true);
     await first.set('hosted_alice', 'PREFIX', '!');
     assert.deepEqual(first.get('hosted_alice'), {
       AUTO_STATUS_SEEN: false,
       AUTO_READ: true,
+      ALWAYS_ONLINE: false,
+      AUTO_TYPING: false,
+      AUTO_RECORDING: false,
+      AUTO_REACT: false,
+      REJECT_CALL: true,
       PREFIX: '!'
     });
     assert.deepEqual(first.get('hosted_bob'), {
