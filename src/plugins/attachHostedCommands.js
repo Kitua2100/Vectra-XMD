@@ -13,6 +13,21 @@ function extractText(message) {
     ?? '';
 }
 
+function getMessageLatencyMs(item) {
+  const rawTimestamp = item?.messageTimestamp;
+  let seconds;
+  if (typeof rawTimestamp === 'number') seconds = rawTimestamp;
+  else if (typeof rawTimestamp === 'bigint') seconds = Number(rawTimestamp);
+  else if (typeof rawTimestamp?.toNumber === 'function') seconds = rawTimestamp.toNumber();
+  else if (typeof rawTimestamp === 'string' && rawTimestamp.trim()) seconds = Number(rawTimestamp);
+  if (!Number.isFinite(seconds) || seconds <= 0) return null;
+
+  const sentAt = seconds * 1000;
+  const now = Date.now();
+  if (sentAt > now + 5000) return null;
+  return Math.max(0, Math.round(now - sentAt));
+}
+
 // Hosted sessions execute commands only from the connected account's own
 // self-chat. Device suffixes are transport metadata and are not identity.
 function canonicalUserJid(value) {
@@ -51,7 +66,7 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
     for (const item of messages) {
       const key = item?.key;
       const jid = key?.remoteJid;
-      if (!key || !jid || !/@(?:s\.whatsapp\.net|lid)$/.test(jid) ||
+      if (!key || !jid || !/@(?:s\\.whatsapp\\.net|lid)$/.test(jid) ||
           !isOwnerSelfChat(key, socket)) continue;
       const text = extractText(item.message);
       if (typeof text !== 'string') continue;
@@ -62,6 +77,7 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
             principal: sessionId,
             sessionId,
             text,
+            latencyMs: getMessageLatencyMs(item),
             reply: response => socket.sendMessage(jid, { text: response }, { quoted: item })
           });
         });
