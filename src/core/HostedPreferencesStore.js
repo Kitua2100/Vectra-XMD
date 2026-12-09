@@ -77,7 +77,7 @@ export class HostedPreferencesStore {
     const valid = key === 'AUTO_STATUS_SEEN'
       ? typeof value === 'boolean'
       : key === 'PREFIX' && validPrefix(value);
-    if (!valid) return Promise.reject(new Error('Unsupported hosted preference'));
+    if (!valid) throw new Error('Unsupported hosted preference');
 
     const operation = this.queue.catch(() => {}).then(async () => {
       const next = new Map(this.preferences);
