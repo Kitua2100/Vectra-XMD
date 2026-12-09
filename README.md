@@ -69,10 +69,22 @@ npm test
 The hosted pairing flow is opt-in. It creates an isolated session for each
 successful link and keeps its credentials on your server. Users enter their
 phone number at the pairing URL, confirm the code in WhatsApp, and can test
-their bot with `.ping` in their WhatsApp self-chat. The hosted runtime
-intentionally uses only the isolated built-in command router and currently
-supports `.ping` and `.help` (or the configured prefix). Legacy plugins are
-not loaded into hosted sessions.
+their bot with commands sent from the linked WhatsApp account. The hosted
+runtime uses an isolated, explicitly registered command router; legacy plugins
+are not loaded into hosted sessions.
+
+Available hosted commands (replace the dot with your configured prefix):
+
+- **General:** `.ping`, `.help`, `.menu`, `.commands`, `.alive`,
+  `.uptime`, `.runtime`, `.info`, `.setprefix <prefix>`.
+- **Group information:** `.gpinfo`, `.ginfo`, `.groupinfo`.
+- **Group administration:** `.tagall`, `.hidetag <message>`,
+  `.promote`, `.demote`, `.kick`, `.remove`,
+  `.setdesc <description>`, `.setgroupname <name>`.
+
+Commands in private chats must be sent by the linked account to its own
+self-chat. Group commands must be sent by the linked account in the target
+group. Vectra must be a group admin for moderation and tagging actions.
 
 Set `VECTRA_HOSTED_PAIRING=1` on the management process and run it as a
 persistent service. Use [the pairing-only Nginx example](deployment/nginx-pairing.conf.example)
