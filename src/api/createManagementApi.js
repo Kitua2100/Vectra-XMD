@@ -1,6 +1,19 @@
 import http from 'node:http';
+import { isIP } from 'node:net';
 import { readFile } from 'node:fs/promises';
 const dashboardDir = new URL('../dashboard/', import.meta.url);
+const LOOPBACKS = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+
+function getClientAddress(req) {
+  const remoteAddress = req.socket.remoteAddress || 'unknown';
+  // Trust X-Real-IP only when the TCP peer is this same-host reverse proxy.
+  // The supplied Nginx example overwrites this header with $remote_addr.
+  if (!LOOPBACKS.has(remoteAddress)) return remoteAddress;
+  const forwardedAddress = req.headers['x-real-ip'];
+  return typeof forwardedAddress === 'string' && isIP(forwardedAddress)
+    ? forwardedAddress
+    : remoteAddress;
+}
 
 /** Local-only management API. No registration or ownership provisioning routes. */
 export function createManagementApi({ authStore, accessController, now = () => Date.now(), maxBodyBytes = 2048, auditLog, hostedPairing } = {}) {
@@ -87,7 +100,7 @@ export function createManagementApi({ authStore, accessController, now = () => D
       }
       if (req.method === 'GET' && path === '/health') return send(res, 200, { ok: true, uptimeSeconds: Math.floor(process.uptime()) });
       if (req.method === 'POST' && path === '/auth/login') {
-        const ip = req.socket.remoteAddress || 'unknown';
+        const ip = getClientAddress(req);
         const key = ip; // global per-IP throttle, including unknown user IDs
         const recent = (loginAttempts.get(key) || []).filter(t => now() - t < 15 * 60_000);
         if (recent.length >= 5) { audit('login_throttled'); return send(res, 429, { error: 'Too many login attempts' }); }

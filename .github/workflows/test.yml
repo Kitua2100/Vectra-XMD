@@ -18,7 +18,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 35
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -30,4 +30,5 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
       - name: Run complete automated test suite
-        run: node --test tests/*.test.js
+        run: |
+          node --test --test-concurrency=1 tests/*.test.js

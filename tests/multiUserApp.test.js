@@ -91,5 +91,6 @@ test('hosted sessions attach only the isolated hosted command handler', async t 
 
   assert.equal(socket.ev.listenerCount('messages.upsert'), 1);
   assert.equal(socket.ev.listenerCount('group-participants.update'), 0);
-  assert.equal(socket.ev.listenerCount('call'), 0);
+  // The isolated hosted handler owns one call listener for the per-session anti-call feature.
+  assert.equal(socket.ev.listenerCount('call'), 1);
 });
