@@ -24,7 +24,7 @@ test('router supports a configured legacy dot prefix', async () => {
   }), false);
 });
 
-test('hosted commands accept self-chat messages and quote the reply', async () => {
+test('hosted ping reports message age in milliseconds and quotes the reply', async () => {
   const ev = new EventEmitter();
   const sent = [];
   const ownJid = '254700000000:12@s.whatsapp.net';
@@ -38,14 +38,35 @@ test('hosted commands accept self-chat messages and quote the reply', async () =
 
   const selfChat = {
     key: { remoteJid: '254700000000@s.whatsapp.net', fromMe: true, id: 'self-1' },
+    messageTimestamp: Math.floor(Date.now() / 1000),
     message: { conversation: '.ping' }
   };
   ev.emit('messages.upsert', { type: 'notify', messages: [selfChat] });
   await flush();
   assert.equal(sent.length, 1);
   assert.equal(sent[0][0], selfChat.key.remoteJid);
-  assert.equal(sent[0][1].text, 'pong');
+  assert.match(sent[0][1].text, /^Pong! \d+ ms$/);
   assert.equal(sent[0][2].quoted, selfChat);
+});
+
+test('hosted ping remains useful when message timestamp is unavailable', async () => {
+  const ev = new EventEmitter();
+  const sent = [];
+  const socket = {
+    ev,
+    user: { id: '254700000000@s.whatsapp.net' },
+    sendMessage: async (...args) => sent.push(args)
+  };
+  attachHostedCommands({ authorize }, 'alice', socket);
+  ev.emit('messages.upsert', {
+    type: 'notify',
+    messages: [{
+      key: { remoteJid: '254700000000@s.whatsapp.net', fromMe: true },
+      message: { conversation: '.ping' }
+    }]
+  });
+  await flush();
+  assert.equal(sent[0][1].text, 'Pong!');
 });
 
 test('hosted commands reject incoming messages from other private chats', async () => {
