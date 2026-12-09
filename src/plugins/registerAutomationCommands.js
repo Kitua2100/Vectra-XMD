@@ -9,6 +9,26 @@ const CONTROLS = [
 ];
 
 export function registerAutomationCommands(router, { onPreferenceChange } = {}) {
+  router.register('mode', async ({ args, reply }) => {
+    const setting = args.trim().toLowerCase();
+    if (!['private', 'public'].includes(setting)) {
+      return reply('Usage: .mode private|public\\nCurrent mode: ' + config.MODE.toUpperCase() +
+        '\\nPrivate: ignores group commands and suppresses automatic group reactions/presence.\\nPublic: permits owner-issued group commands and enabled group automations.');
+    }
+    const previous = config.MODE;
+    config.MODE = setting;
+    try {
+      await onPreferenceChange?.('MODE', setting);
+    } catch {
+      config.MODE = previous;
+      return reply('Unable to save the mode. Your previous setting has been restored.');
+    }
+    return reply('Vectra mode is now ' + setting.toUpperCase() +
+      (setting === 'private'
+        ? '. Group commands and automatic group reactions/presence are disabled.'
+        : '. Owner-issued group commands and enabled group automations are allowed.'));
+  });
+
   for (const [command, key, label] of CONTROLS) {
     router.register(command, async ({ args, reply }) => {
       const setting = args.trim().toLowerCase();
