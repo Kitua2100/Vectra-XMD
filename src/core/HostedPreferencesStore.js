@@ -1,0 +1,93 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+
+const IDENTIFIER = /^[a-zA-Z0-9_-]{1,64}$/;
+
+/** Private, atomic per-hosted-session preferences. */
+export class HostedPreferencesStore {
+  constructor({ filePath = path.resolve('private/hosted-preferences.json') } = {}) {
+    this.filePath = path.resolve(filePath);
+    this.preferences = new Map();
+    this.loaded = false;
+    this.queue = Promise.resolve();
+  }
+
+  async load() {
+    if (this.loaded) throw new Error('Hosted preferences already loaded');
+    const directory = path.dirname(this.filePath);
+    await fs.mkdir(directory, { recursive: true, mode: 0o700 });
+    await fs.chmod(directory, 0o700);
+    let raw;
+    try {
+      raw = await fs.readFile(this.filePath, 'utf8');
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      raw = '{"version":1,"preferences":{}}';
+    }
+    const data = JSON.parse(raw);
+    if (!data || data.version !== 1 || !data.preferences ||
+        typeof data.preferences !== 'object' || Array.isArray(data.preferences)) {
+      throw new Error('Invalid hosted preferences store');
+    }
+    const next = new Map();
+    for (const [sessionId, value] of Object.entries(data.preferences)) {
+      this.validateId(sessionId);
+      if (!value || typeof value !== 'object' || Array.isArray(value) ||
+          Object.keys(value).some(key => key !== 'AUTO_STATUS_SEEN') ||
+          (value.AUTO_STATUS_SEEN !== undefined && typeof value.AUTO_STATUS_SEEN !== 'boolean')) {
+        throw new Error('Invalid hosted session preferences');
+      }
+      next.set(sessionId, { ...value });
+    }
+    this.preferences = next;
+    this.loaded = true;
+    return this;
+  }
+
+  validateId(sessionId) {
+    if (typeof sessionId !== 'string' || !IDENTIFIER.test(sessionId)) {
+      throw new Error('Invalid hosted session identifier');
+    }
+  }
+
+  ensureLoaded() {
+    if (!this.loaded) throw new Error('Hosted preferences store not initialized');
+  }
+
+  get(sessionId) {
+    this.ensureLoaded();
+    this.validateId(sessionId);
+    return { AUTO_STATUS_SEEN: this.preferences.get(sessionId)?.AUTO_STATUS_SEEN ?? true };
+  }
+
+  set(sessionId, key, value) {
+    this.ensureLoaded();
+    this.validateId(sessionId);
+    if (key !== 'AUTO_STATUS_SEEN' || typeof value !== 'boolean') {
+      throw new Error('Unsupported hosted preference');
+    }
+    const operation = this.queue.catch(() => {}).then(async () => {
+      const next = new Map(this.preferences);
+      next.set(sessionId, { ...(next.get(sessionId) ?? {}), [key]: value });
+      await this.persist(next);
+      this.preferences = next;
+    });
+    this.queue = operation;
+    return operation;
+  }
+
+  async persist(next) {
+    const directory = path.dirname(this.filePath);
+    const temporary = path.join(directory, `.hosted-preferences-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}.tmp`);
+    const content = JSON.stringify({ version: 1, preferences: Object.fromEntries(next) }, null, 2) + '\\n';
+    try {
+      await fs.writeFile(temporary, content, { mode: 0o600, flag: 'wx' });
+      await fs.rename(temporary, this.filePath);
+      await fs.chmod(this.filePath, 0o600);
+    } finally {
+      await fs.rm(temporary, { force: true }).catch(() => {});
+    }
+  }
+}
+
+export default HostedPreferencesStore;
