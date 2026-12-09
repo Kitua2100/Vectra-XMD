@@ -1,7 +1,7 @@
 import config from '../../config.cjs';
 
 /** Safe, explicitly registered commands available to hosted sessions. */
-export function registerBuiltins(router) {
+export function registerBuiltins(router, { onPreferenceChange } = {}) {
   const prefix = () => typeof router.prefix === 'function' ? router.prefix() : router.prefix;
   const uptime = () => {
     const total = Math.floor(process.uptime());
