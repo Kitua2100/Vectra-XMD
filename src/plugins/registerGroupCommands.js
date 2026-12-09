@@ -227,7 +227,7 @@ export function registerGroupCommands(router, socket) {
       await getGroupContext(socket, chatJid);
       const description = args.trim();
       if (!description) throw new Error('Usage: .setdesc your new group description');
-      if (description.length > 2048) throw new Error('Group description is too long (maximum 2048 characters).');
+      if (description.length > 512) throw new Error('Group description is too long (maximum 512 characters).');
       await socket.groupUpdateDescription(chatJid, description);
       await reply('Group description updated.');
     } catch (error) {
@@ -240,7 +240,7 @@ export function registerGroupCommands(router, socket) {
       await getGroupContext(socket, chatJid);
       const subject = args.trim();
       if (!subject) throw new Error('Usage: .setgroupname your new group name');
-      if (subject.length > 100) throw new Error('Group name is too long (maximum 100 characters).');
+      if (subject.length > 25) throw new Error('Group name is too long (maximum 25 characters).');
       await socket.groupUpdateSubject(chatJid, subject);
       await reply('Group name updated.');
     } catch (error) {
