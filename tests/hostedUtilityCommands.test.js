@@ -37,7 +37,7 @@ test('binary encode and decode handle Unicode safely', async () => {
 test('calculator supports arithmetic and constants without dynamic evaluation', async () => {
   const { router } = setup();
   assert.equal(await run(router, '.cal (12 + 8) * 3'), 'Result: 60');
-  assert.equal(await run(router, '.calc pi * 2'), `Result: ${Math.PI * 2}`);
+  assert.equal(await run(router, '.calc pi * 2'), `Result: ${Math.PI * 2}`);\n  assert.equal(await run(router, '.calc -2^2'), 'Result: -4');
   assert.equal(await run(router, '.cal 4 / 0'), 'Division by zero is not allowed.');
   assert.match(await run(router, '.cal process.exit()'), /Use numbers|Invalid expression/);
 });
