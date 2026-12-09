@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { SessionCommandRouter } from '../src/plugins/SessionCommandRouter.js';
 import { registerUtilityCommands } from '../src/plugins/registerUtilityCommands.js';
 import { registerBuiltins } from '../src/plugins/registerBuiltins.js';
+import QRCode from 'qrcode';
 
 const authorize = (principal, sessionId) => {
   if (principal !== sessionId) throw new Error('Access denied');
@@ -63,4 +64,34 @@ test('QR command sends a generated PNG to the originating chat', async () => {
   assert.equal(sent.length, 1);
   assert.equal(sent[0][0], '254700000000@s.whatsapp.net');
   assert.equal(sent[0][1].image.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+});
+
+
+test('readqr decodes a quoted image without writing media to disk', async () => {
+  const png = await QRCode.toBuffer('vectra-qr-test-payload');
+  const socket = { sendMessage: async () => {} };
+  const router = registerUtilityCommands(
+    registerBuiltins(new SessionCommandRouter({ authorize, prefix: '.' })),
+    socket,
+    { downloadQuotedMedia: async () => png }
+  );
+  const message = {
+    message: {
+      extendedTextMessage: {
+        contextInfo: {
+          stanzaId: 'quoted-image-1',
+          participant: '254700000001@s.whatsapp.net',
+          quotedMessage: { imageMessage: { mimetype: 'image/png' } }
+        }
+      }
+    }
+  };
+  let output = '';
+  await router.dispatch({
+    principal: 'alice', sessionId: 'alice', text: '.readqr',
+    chatJid: '254700000000@s.whatsapp.net', message,
+    reply: async value => { output = value; }
+  });
+  assert.match(output, /Decoded QR code:/);
+  assert.match(output, /vectra-qr-test-payload/);
 });
