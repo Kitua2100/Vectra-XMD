@@ -54,15 +54,15 @@ Participant mutations are limited to 10 targets per command. Group metadata and 
 9. **Unbounded media work:** `plugins/play.js` downloads remote media and starts FFmpeg without a process timeout; it attempts to import `ffmpeg-static`, which is not declared in the current package manifest. Add download size, duration, timeout and concurrency limits before enabling it.
 10. **Temporary-file handling:** `plugins/qrgenerater.js` writes generated PDFs into the project root and does not await stream errors/cleanup robustly. Use a unique temporary directory and guaranteed cleanup.
 11. **Command menu drift:** the legacy menus advertise commands that are absent, renamed, or not enabled in hosted mode (including `hd`, `romovebg`, and several older menu entries). Menus should be generated from the actual command registry.
-13. **Settings persistence is not integrated:** `SqliteSettingsStore` exists, but the production app does not wire it into the command router. Runtime command enable/disable and configuration changes are not yet durable across restart.
+13. **Generic command toggles are not integrated:** the hosted preferences store now persists the command prefix and automatic-status preference per session. The separate `SqliteSettingsStore` is not wired into the router, so arbitrary per-command enable/disable settings are not yet durable.
 
 ## Not yet enabled in hosted sessions
 
-Legacy automatic-status toggles are intentionally not exposed in hosted mode until a per-session status-event handler exists. All legacy plugins remain disabled in hosted mode pending individual review. This includes downloads, AI, image tools, stickers, converters, owner controls, status automation, and group-event automation. Their presence in the repository is not proof that they are functional or safe in a multi-user process.
+The native hosted auto-status handler is enabled and session-isolated. Other legacy plugins remain disabled in hosted mode pending individual review. This includes downloads, AI, image tools, stickers, converters, owner controls, other status automation, and group-event automation. Their presence in the repository is not proof that they are functional or safe in a multi-user process.
 
 The next review batches should be:
 
-- **Utility / informational:** alive, owner contact, calculator, QR generation/reading, binary conversion, group invite link and status.
+- **Utility / informational:** owner contact, QR reading, group invite link and remaining informational commands.
 - **Media:** sticker, take, image tools, audio effects, downloads and YouTube playback; enforce size/time/concurrency limits and per-session state.
 - **AI / search:** Gemini, GPT, image search, IMDb, lyrics and GitHub lookup; remove hard-coded credentials, add timeouts, and isolate histories by session.
 - **Owner / automation:** mode, prefix, report, auto-read, auto-typing, anti-call, welcome and block controls; authorize against the linked session and persist settings.
