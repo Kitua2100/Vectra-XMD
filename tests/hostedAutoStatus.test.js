@@ -95,3 +95,37 @@ test('auto-status command persists the preference through its storage callback',
   await command(session, '.autostatus on');
   assert.deepEqual(saved, [['AUTO_STATUS_SEEN', false], ['AUTO_STATUS_SEEN', true]]);
 });
+
+
+test('auto-read is opt-in, per-session, and de-duplicates incoming message IDs', async () => {
+  const alice = makeSocket('alice');
+  const bob = makeSocket('bob');
+
+  await command(alice, '.autoread on');
+  assert.match(alice.sent[0][1].text, /now ON/);
+
+  const incoming = (session, id, chat = '254700000099@s.whatsapp.net') => {
+    const key = { remoteJid: chat, fromMe: false, id };
+    session.ev.emit('messages.upsert', {
+      type: 'notify',
+      messages: [{ key, message: { conversation: 'hello' } }]
+    });
+    return key;
+  };
+
+  const aliceKey = incoming(alice, 'alice-message-1');
+  incoming(alice, 'alice-message-1');
+  const bobKey = incoming(bob, 'bob-message-1');
+  await flush();
+
+  assert.equal(alice.reads.length, 1);
+  assert.deepEqual(alice.reads[0], aliceKey);
+  assert.equal(bob.reads.length, 0);
+  assert.deepEqual(bobKey.id, 'bob-message-1');
+
+  await command(alice, '.autoread off');
+  assert.match(alice.sent[1][1].text, /now OFF/);
+  incoming(alice, 'alice-message-2');
+  await flush();
+  assert.equal(alice.reads.length, 1);
+});
