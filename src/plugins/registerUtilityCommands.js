@@ -29,26 +29,25 @@ function calculate(source) {
     throw new Error('Invalid expression.');
   }
 
-  function unary() {
-    if (peek() === '+') { consume(); return unary(); }
-    if (peek() === '-') { consume(); return -unary(); }
-    return primary();
-  }
-
   function power() {
-    const left = unary();
+    const left = primary();
     if (peek() === '^') {
       consume();
-      return left ** power();
+      return left ** unary();
     }
     return left;
   }
 
+  function unary() {
+    if (peek() === '+') { consume(); return unary(); }
+    if (peek() === '-') { consume(); return -unary(); }
+    return power();
+  }
   function term() {
-    let value = power();
+    let value = unary();
     while (peek() === '*' || peek() === '/') {
       const operator = consume();
-      const right = power();
+      const right = unary();
       if (operator === '/' && right === 0) throw new Error('Division by zero is not allowed.');
       value = operator === '*' ? value * right : value / right;
     }
