@@ -53,6 +53,15 @@ test('alive and menu report live runtime and registered commands', async () => {
   assert.match(menu, /\.cal/);
 });
 
+test('.repo displays the project repository and configured WhatsApp support link', async () => {
+  const { router } = setup();
+  const output = await run(router, '.repo');
+  assert.match(output, /VECTRA-XMD/);
+  assert.match(output, /https:\/\/github\.com\/Kitua2100\/Vectra-XMD/);
+  assert.match(output, /https:\/\/wa\.me\/254717640862/);
+  assert.match(output, /under development/i);
+});
+
 test('QR command sends a generated PNG to the originating chat', async () => {
   const { router, sent } = setup();
   await router.dispatch({
