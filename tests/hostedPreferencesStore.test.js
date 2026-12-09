@@ -12,7 +12,8 @@ const defaults = {
   AUTO_TYPING: false,
   AUTO_RECORDING: false,
   AUTO_REACT: false,
-  REJECT_CALL: false
+  REJECT_CALL: false,
+  MODE: 'private'
 };
 
 test('hosted preferences survive reload and remain session-scoped', async () => {
@@ -26,13 +27,15 @@ test('hosted preferences survive reload and remain session-scoped', async () => 
     await first.set('hosted_alice', 'AUTO_TYPING', true);
     await first.set('hosted_alice', 'REJECT_CALL', true);
     await first.set('hosted_alice', 'PREFIX', '!');
+    await first.set('hosted_alice', 'MODE', 'public');
     assert.deepEqual(first.get('hosted_alice'), {
       ...defaults,
       AUTO_STATUS_SEEN: false,
       AUTO_READ: true,
       AUTO_TYPING: true,
       REJECT_CALL: true,
-      PREFIX: '!'
+      PREFIX: '!',
+      MODE: 'public'
     });
     assert.deepEqual(first.get('hosted_bob'), defaults);
 
