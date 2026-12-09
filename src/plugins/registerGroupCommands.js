@@ -1,0 +1,192 @@
+const MAX_TARGETS = 10;
+const MAX_GROUP_MENTIONS = 1024;
+
+function unwrapMessage(message) {
+  let current = message;
+  for (let i = 0; i < 5; i += 1) {
+    const wrapped = current?.ephemeralMessage?.message
+      ?? current?.viewOnceMessage?.message
+      ?? current?.viewOnceMessageV2?.message
+      ?? current?.documentWithCaptionMessage?.message;
+    if (!wrapped) break;
+    current = wrapped;
+  }
+  return current ?? {};
+}
+
+function canonicalJid(value) {
+  if (typeof value !== 'string') return null;
+  const at = value.lastIndexOf('@');
+  if (at <= 0) return null;
+  const user = value.slice(0, at).split(':', 1)[0];
+  const server = value.slice(at + 1);
+  return user && ['s.whatsapp.net', 'lid'].includes(server) ? `${user}@${server}` : null;
+}
+
+function isAdmin(participant) {
+  return participant?.admin === 'admin' || participant?.admin === 'superadmin';
+}
+
+async function getGroupContext(socket, chatJid) {
+  if (typeof chatJid !== 'string' || !chatJid.endsWith('@g.us')) {
+    throw new Error('Use this command inside a WhatsApp group.');
+  }
+  const metadata = await socket.groupMetadata(chatJid);
+  if (!Array.isArray(metadata?.participants)) throw new Error('WhatsApp returned invalid group membership data.');
+  const ownJids = [socket.user?.id, socket.user?.lid].map(canonicalJid).filter(Boolean);
+  const bot = metadata.participants.find(item => ownJids.includes(canonicalJid(item.id)));
+  if (!isAdmin(bot)) throw new Error('Vectra must be a group admin to use this command.');
+  return metadata;
+}
+
+function getMentionedJids(message) {
+  const unwrapped = unwrapMessage(message);
+  const content = unwrapped.extendedTextMessage
+    ?? unwrapped.imageMessage
+    ?? unwrapped.videoMessage
+    ?? unwrapped.documentMessage
+    ?? {};
+  const context = content.contextInfo ?? {};
+  return {
+    mentioned: Array.isArray(context.mentionedJid) ? context.mentionedJid : [],
+    quotedParticipant: context.participant
+  };
+}
+
+function resolveTargets(args, message, participants) {
+  const { mentioned, quotedParticipant } = getMentionedJids(message);
+  const requested = [...mentioned];
+  if (quotedParticipant) requested.push(quotedParticipant);
+  if (!requested.length && args.trim()) {
+    for (const token of args.trim().split(/[\s,]+/)) {
+      const digits = token.replace(/^\+/, '').replace(/[^0-9]/g, '');
+      if (digits.length >= 5 && digits.length <= 15) requested.push(`${digits}@s.whatsapp.net`);
+    }
+  }
+  const participantByJid = new Map(participants.map(item => [canonicalJid(item.id), item]));
+  const unique = [...new Set(requested.map(canonicalJid).filter(Boolean))];
+  if (!unique.length) throw new Error('Mention, reply to, or provide a phone number for at least one group member.');
+  if (unique.length > MAX_TARGETS) throw new Error(`You can manage at most ${MAX_TARGETS} members per command.`);
+  const targets = unique.map(jid => participantByJid.get(jid)).filter(Boolean);
+  if (targets.length !== unique.length) throw new Error('One or more targets are not members of this group.');
+  return targets;
+}
+
+function getCommandBody(message) {
+  const unwrapped = unwrapMessage(message);
+  return unwrapped.conversation
+    ?? unwrapped.extendedTextMessage?.text
+    ?? unwrapped.imageMessage?.caption
+    ?? unwrapped.videoMessage?.caption
+    ?? unwrapped.documentMessage?.caption
+    ?? '';
+}
+
+function formatDate(timestamp) {
+  if (!Number.isFinite(Number(timestamp)) || Number(timestamp) <= 0) return 'Unknown';
+  return new Date(Number(timestamp) * 1000).toISOString().replace('T', ' ').replace(/\.\d{3}Z$/, ' UTC');
+}
+
+export function registerGroupCommands(router, socket) {
+  router.register('gpinfo', async ({ chatJid, reply }) => {
+    try {
+      const metadata = await socket.groupMetadata(chatJid);
+      if (!Array.isArray(metadata?.participants)) throw new Error('WhatsApp returned invalid group information.');
+      const admins = metadata.participants.filter(isAdmin);
+      const owner = metadata.owner ? `@ ${metadata.owner.split('@')[0]}` : 'Unknown';
+      const description = metadata.desc?.trim() || 'No description';
+      await reply(
+        `*GROUP INFORMATION*\\n\\n*Name:* ${metadata.subject || 'Unknown'}\\n*Group ID:* ${chatJid}\\n*Description:* ${description}\\n*Created:* ${formatDate(metadata.creation)}\\n*Owner:* ${owner}\\n*Members:* ${metadata.participants.length}\\n*Admins:* ${admins.length}`
+      );
+    } catch (error) {
+      await reply(error.message || 'Unable to retrieve group information.');
+    }
+  });
+
+  router.register('tagall', async ({ chatJid, args, message, reply }) => {
+    try {
+      const metadata = await getGroupContext(socket, chatJid);
+      const members = metadata.participants.slice(0, MAX_GROUP_MENTIONS);
+      const mentions = members.map(item => item.id);
+      const roster = members.map(item => `@ ${item.id.split('@')[0]}`).join('\\n');
+      const note = args.trim() || 'Attention everyone';
+      const text = `乂 *Attention Everyone* 乂\\n\\n*Message:* ${note}\\n\\n${roster}`;
+      await socket.sendMessage(chatJid, { text, mentions }, { quoted: message });
+    } catch (error) {
+      await reply(error.message || 'Unable to tag group members.');
+    }
+  });
+
+  router.register('hidetag', async ({ chatJid, args, message, reply }) => {
+    try {
+      const metadata = await getGroupContext(socket, chatJid);
+      const mentions = metadata.participants.slice(0, MAX_GROUP_MENTIONS).map(item => item.id);
+      const quotedText = getCommandBody(message);
+      const note = args.trim() || quotedText.replace(/^\S+/, '').trim() || 'Attention everyone';
+      await socket.sendMessage(chatJid, { text: note, mentions }, { quoted: message });
+    } catch (error) {
+      await reply(error.message || 'Unable to send a hidden tag.');
+    }
+  });
+
+  const registerParticipantAction = (name, action, verb) => {
+    router.register(name, async ({ chatJid, args, message, reply }) => {
+      try {
+        const metadata = await getGroupContext(socket, chatJid);
+        const targets = resolveTargets(args, message, metadata.participants);
+        if (action === 'remove') {
+          const owner = canonicalJid(metadata.owner);
+          const ownJids = [socket.user?.id, socket.user?.lid].map(canonicalJid).filter(Boolean);
+          if (targets.some(item => ownJids.includes(canonicalJid(item.id)))) {
+            throw new Error('Vectra cannot remove itself with this command.');
+          }
+          if (owner && targets.some(item => canonicalJid(item.id) === owner)) {
+            throw new Error('The group owner cannot be removed by this command.');
+          }
+        }
+        const results = await socket.groupParticipantsUpdate(chatJid, targets.map(item => item.id), action);
+        const failed = Array.isArray(results)
+          ? results.filter(item => Number(item.status) >= 400 || item.status === 'error')
+          : [];
+        if (failed.length) {
+          await reply(`WhatsApp completed ${targets.length - failed.length} of ${targets.length} requested changes. Check group permissions and try again for the remaining members.`);
+          return;
+        }
+        await reply(`${verb} completed for ${targets.length} group member(s).`);
+      } catch (error) {
+        await reply(error.message || `Unable to ${verb.toLowerCase()} group members.`);
+      }
+    });
+  };
+
+  registerParticipantAction('promote', 'promote', 'Promotion');
+  registerParticipantAction('demote', 'demote', 'Demotion');
+  registerParticipantAction('kick', 'remove', 'Removal');
+  registerParticipantAction('remove', 'remove', 'Removal');
+
+  router.register('setdesc', async ({ chatJid, args, reply }) => {
+    try {
+      await getGroupContext(socket, chatJid);
+      const description = args.trim();
+      if (!description) throw new Error('Usage: .setdesc your new group description');
+      if (description.length > 2048) throw new Error('Group description is too long (maximum 2048 characters).');
+      await socket.groupUpdateDescription(chatJid, description);
+      await reply('Group description updated.');
+    } catch (error) {
+      await reply(error.message || 'Unable to update the group description.');
+    }
+  });
+
+  router.register('setgroupname', async ({ chatJid, args, reply }) => {
+    try {
+      await getGroupContext(socket, chatJid);
+      const subject = args.trim();
+      if (!subject) throw new Error('Usage: .setgroupname your new group name');
+      if (subject.length > 100) throw new Error('Group name is too long (maximum 100 characters).');
+      await socket.groupUpdateSubject(chatJid, subject);
+      await reply('Group name updated.');
+    } catch (error) {
+      await reply(error.message || 'Unable to update the group name.');
+    }
+  });
+}
