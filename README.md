@@ -113,7 +113,7 @@ Available hosted commands (replace the dot with your configured prefix):
   `.join <WhatsApp-invite-link-or-code>` (run in self-chat), `.exit` (run inside the group Vectra should leave), `.linkgc`, `.grouplink`, `.invite` (share link in group) or `.invite <international-number>` (send privately), `.add <international-number>`,
   `.revoke`, `.revokelink`, `.setdesc <description>`, `.setgroupname <name>`, `.group open|close`.
 
-Automatic status viewing is enabled by default for hosted sessions. Use `.autostatus off` to stop marking contacts' WhatsApp statuses as viewed, and `.autostatus on` to enable it again. This preference is saved per hosted session and restored after reconnects and service restarts.
+Automatic status viewing is enabled by default for hosted sessions. Use `.autostatus off` to stop marking contacts' WhatsApp statuses as viewed, and `.autostatus on` to enable it again. Auto-read is disabled by default; use `.autoread on` to mark incoming private and group messages as read, or `.autoread off` to disable it. Both preferences are saved per hosted session and restored after reconnects and service restarts.
 
 Commands in private chats must be sent by the linked account to its own
 self-chat. Group commands must be sent by the linked account in the target
