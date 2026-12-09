@@ -33,6 +33,9 @@ These commands are native hosted handlers; they do not dynamically import legacy
 | `.kick`, `.remove` | Removes mentioned, quoted or numbered group members | Bot admin required; cannot remove the bot or group owner |
 | `.setdesc` | Updates the current group's description | Bot admin required; input length validated |
 | `.setgroupname` | Updates the current group's subject | Bot admin required; input length validated |
+| `.linkgc`, `.grouplink` | Shares the current group's invite link | Bot admin required; validates returned invite code |
+| `.invite`, `.add` | Sends a group invitation link to one phone number | Bot admin required; country-code number validation and 15-second send throttle |
+| `.revoke`, `.revokelink` | Revokes the current group invite link | Bot admin required; returns updated-link instructions |
 
 Hosted command messages are accepted only when Baileys marks them as sent by the linked account. Private commands are restricted to the account's self-chat. Group commands additionally require the group message participant to match the linked account's own WhatsApp identity. Messages from other users, other private chats, and group messages without a verified own participant are ignored.
 
