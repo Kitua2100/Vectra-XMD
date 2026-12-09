@@ -71,31 +71,6 @@ function calculate(source) {
   return result;
 }
 
-function formatDuration(seconds) {
-  const days = Math.floor(seconds / 86400);
-  const hours = Math.floor((seconds % 86400) / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  const remainder = Math.floor(seconds % 60);
-  return `${days}d ${hours}h ${minutes}m ${remainder}s`;
-}
-
-export function registerUtilityCommands(router, socket) {
-  router.register('alive', async ({ reply }) => {
-    await reply(`*Vectra-XMD is online*\\nUptime: ${formatDuration(process.uptime())}`);
-  });
-  router.register('uptime', async ({ reply }) => {
-    await reply(`*Vectra-XMD is online*\\nUptime: ${formatDuration(process.uptime())}`);
-  });
-
-  const menu = async ({ principal, sessionId, reply }) => {
-    const prefix = typeof router.prefix === 'function' ? router.prefix() : router.prefix;
-    const commands = router.list(principal, sessionId)
-      .filter(command => command.enabled)
-      .map(command => `${prefix}${command.name}`);
-    await reply(`*VECTRA-XMD COMMANDS*\\n\\n${commands.join('  •  ')}\\n\\nUse group commands in the group where you want the action performed. The linked account must be a group admin for group administration.`);
-  };
-  router.register('menu', menu);
-
   router.register('ebinary', async ({ args, reply }) => {
     if (!args.trim()) return reply('Usage: .ebinary text to encode');
     if (args.length > 1000) return reply('Text is too long (maximum 1000 characters).');
