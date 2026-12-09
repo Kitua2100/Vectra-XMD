@@ -109,7 +109,7 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
       // Status updates are handled only in this session's async config context.
       if (item?.key?.remoteJid === 'status@broadcast') {
         await config.runWithSessionConfig(sessionConfig, async () => {
-          const statusId = item.key.id;
+          const statusId = (item.key.participant || 'status') + ':' + item.key.id;
           if (item.key.fromMe === true || config.AUTO_STATUS_SEEN !== true ||
               typeof statusId !== 'string' || !statusId ||
               viewedStatusIds.has(statusId) || typeof socket.readMessages !== 'function') return;
