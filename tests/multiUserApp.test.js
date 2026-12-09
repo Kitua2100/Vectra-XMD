@@ -94,3 +94,42 @@ test('hosted sessions attach only the isolated hosted command handler', async t 
   // The isolated hosted handler owns one call listener for the per-session anti-call feature.
   assert.equal(socket.ev.listenerCount('call'), 1);
 });
+
+test('dashboard-owned sessions register commands and authorize with the persisted owner', async t => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'vectra-dashboard-commands-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const ownership = await new OwnershipStore({ filePath: path.join(dir, 'session-owners.json') }).load();
+  await ownership.assign('device1', 'alice');
+  const socket = {
+    ev: new EventEmitter(),
+    user: { id: '254700000001@s.whatsapp.net' },
+    sent: [],
+    sendMessage: async (...args) => socket.sent.push(args),
+    end: async () => {}
+  };
+  const app = await createMultiUserApp({
+    privateDir: dir,
+    socketFactory: async () => socket
+  });
+  t.after(async () => { await app.shutdown(); });
+
+  await app.accessController.connect('alice', 'device1');
+  assert.equal(socket.ev.listenerCount('messages.upsert'), 1);
+
+  socket.ev.emit('messages.upsert', {
+    type: 'notify',
+    messages: [{
+      key: {
+        remoteJid: '254700000001@s.whatsapp.net',
+        fromMe: true,
+        id: 'dashboard-ping-1'
+      },
+      message: { conversation: '.ping' }
+    }]
+  });
+  await new Promise(resolve => setImmediate(resolve));
+
+  assert.equal(socket.sent.length, 1);
+  assert.equal(socket.sent[0][1].text, 'Pong!');
+  assert.equal(socket.sent[0][0], '254700000001@s.whatsapp.net');
+});

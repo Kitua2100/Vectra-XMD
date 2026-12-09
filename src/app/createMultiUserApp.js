@@ -29,9 +29,11 @@ export async function createMultiUserApp({
     throw new Error('Persisted session count exceeds configured session limit');
   }
   const sessionManager = new SessionManager({ maxSessions });
-  const hostedPreferences = enableHostedPairing
-    ? await new HostedPreferencesStore({ filePath: path.join(privateDir, 'hosted-preferences.json') }).load()
-    : null;
+  // Preferences are per WhatsApp session, regardless of whether the session
+  // was created through the dashboard or the optional hosted-pairing flow.
+  const hostedPreferences = await new HostedPreferencesStore({
+    filePath: path.join(privateDir, 'hosted-preferences.json')
+  }).load();
   const createSocket = socketFactory ?? new SocketFactory({
     authStore: new (await import('../whatsapp/AuthStore.js')).default({ baseDir: authDir })
   }).asFactory();
@@ -41,14 +43,15 @@ export async function createMultiUserApp({
     connectionManager,
     onSocket(id, socket) {
       accessController.trackQR(id, socket);
-      if (enableHostedPairing && id.startsWith('hosted_') && ownershipStore.getOwner(id) === id) {
-        // Hosted accounts run only the isolated, reviewed command router.
-        // Do not attach the legacy plugin pipeline: several legacy plugins
-        // retain process-wide state and are not approved for multi-user use.
-        attachHostedCommands(accessController, id, socket, hostedPreferences.get(id), {
-          onPreferenceChange: (key, value) => hostedPreferences.set(id, key, value)
-        });
-      }
+      const principalId = ownershipStore.getOwner(id);
+      if (!principalId) return;
+      // Every owned session receives the same isolated, allowlisted command
+      // runtime. Never load the legacy process-wide plugin pipeline here.
+      attachHostedCommands(accessController, id, socket, hostedPreferences.get(id), {
+        principalId,
+        hostedSession: id.startsWith('hosted_') && principalId === id,
+        onPreferenceChange: (key, value) => hostedPreferences.set(id, key, value)
+      });
     }
   }) : null;
   const accessController = await SessionAccessController.fromOwnershipStore({
