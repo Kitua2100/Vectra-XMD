@@ -58,10 +58,8 @@ test('different user cannot read status or QR', async () => {
 test('QR is available only to owner and cleared on open', async () => {
   const { access, sockets } = setup();
   await access.connect('alice', 's1');
-  lastUpdates.set('s1', { qr: 'secret-qr' });
   sockets.get('s1').ev.emit('connection.update', { qr: 'secret-qr' });
   assert.equal(access.getQR('alice', 's1'), 'secret-qr');
-  lastUpdates.set('s1', { connection: 'open' });
   sockets.get('s1').ev.emit('connection.update', { connection: 'open' });
   assert.equal(access.getQR('alice', 's1'), null);
 });
@@ -97,8 +95,6 @@ test('rejects invalid principals', () => {
 test('two owners have isolated QR secrets', async () => {
   const { access, sockets } = setup();
   await access.connect('alice', 's1'); await access.connect('bob', 's2');
-  lastUpdates.set('s1', { qr: 'one' });
-  lastUpdates.set('s2', { qr: 'two' });
   sockets.get('s1').ev.emit('connection.update', { qr: 'one' });
   sockets.get('s2').ev.emit('connection.update', { qr: 'two' });
   assert.equal(access.getQR('alice', 's1'), 'one');
