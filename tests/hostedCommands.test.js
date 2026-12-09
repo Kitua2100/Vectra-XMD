@@ -168,7 +168,7 @@ test('hosted group commands require a verified self-authored group message', asy
   ev.emit('messages.upsert', { type: 'notify', messages: [gpinfo] });
   await flush();
   assert.match(sent[0][1].text, /Vectra Test Group/);
-  assert.match(sent[0][1].text, /Members:\\* 3/);
+  assert.match(sent[0][1].text, /Members: 3/);
 
   const promote = groupMessage('promote-1', '.promote @254700000002', {
     contextInfo: { mentionedJid: ['254700000002@s.whatsapp.net'] }
