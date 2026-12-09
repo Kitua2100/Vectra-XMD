@@ -32,7 +32,7 @@ test('repo command fetches configured repository information', async () => {
       description: 'A WhatsApp bot', html_url: 'https://github.com/Kitua2100/Vectra-XMD'
     }) };
   });
-  const output = await dispatch(router, '.repo');
+  const output = await dispatch(router, '.repoinfo');
   assert.match(output, /Kitua2100\/Vectra-XMD/);
   assert.match(output, /Stars:\* 12/);
   assert.equal(calls.length, 1);
@@ -64,5 +64,5 @@ test('GitHub commands handle not-found and rate-limit responses without throwing
 test('GitHub commands are registered as hosted commands', () => {
   const router = makeRouter(async () => ({ ok: true, json: async () => ({}) }));
   const names = router.list('alice', 'alice').map(item => item.name);
-  for (const name of ['repo', 'sc', 'script', 'githubstalk', 'ghstalk']) assert.ok(names.includes(name));
+  for (const name of ['repoinfo', 'sc', 'script', 'githubstalk', 'ghstalk']) assert.ok(names.includes(name));
 });
