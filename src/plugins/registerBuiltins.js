@@ -82,5 +82,20 @@ Current auto-view status: ${config.AUTO_STATUS_SEEN ? 'ON' : 'OFF'}`);
   router.register('autoview', autoStatus);
   router.register('statusview', autoStatus);
 
+  const autoStatus = async ({ args, reply }) => {
+    const setting = args.trim().toLowerCase();
+    if (!['on', 'off'].includes(setting)) {
+      return reply('Usage: ' + prefix() + 'autostatus on|off\\nCurrent auto-view status: ' + (config.AUTO_STATUS_SEEN ? 'ON' : 'OFF'));
+    }
+    config.AUTO_STATUS_SEEN = setting === 'on';
+    if (typeof onPreferenceChange === 'function') {
+      await onPreferenceChange('AUTO_STATUS_SEEN', config.AUTO_STATUS_SEEN);
+    }
+    return reply('Automatic WhatsApp status viewing is now ' + (config.AUTO_STATUS_SEEN ? 'ON' : 'OFF') + '.');
+  };
+  router.register('autostatus', autoStatus);
+  router.register('autoview', autoStatus);
+  router.register('statusview', autoStatus);
+
   return router;
 }
