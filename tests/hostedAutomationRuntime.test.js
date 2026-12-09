@@ -42,6 +42,23 @@ test('hosted automation applies typing, recording, reaction and online presence 
   assert.ok(sent.some(([, payload]) => payload.react?.text === '🤖'));
 });
 
+
+test('always-online connection presence reads the owning session preference', async () => {
+  const ev = new EventEmitter();
+  const presence = [];
+  const socket = {
+    ev,
+    user: { id: '254700000000@s.whatsapp.net' },
+    sendPresenceUpdate: async (...args) => presence.push(args)
+  };
+  attachHostedCommands({ authorize }, 'online-session', socket, { ALWAYS_ONLINE: true });
+
+  ev.emit('connection.update', { connection: 'open' });
+  await flush();
+
+  assert.deepEqual(presence, [['available']]);
+});
+
 test('hosted anti-call rejects call offers only when enabled and detaches on close', async () => {
   const ev = new EventEmitter();
   const rejected = [];
