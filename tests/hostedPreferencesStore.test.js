@@ -13,7 +13,8 @@ const defaults = {
   AUTO_RECORDING: false,
   AUTO_REACT: false,
   REJECT_CALL: false,
-  MODE: 'private'
+  MODE: 'private',
+  OWNER_NUMBER: ''
 };
 
 test('hosted preferences survive reload and remain session-scoped', async () => {
@@ -28,6 +29,7 @@ test('hosted preferences survive reload and remain session-scoped', async () => 
     await first.set('hosted_alice', 'REJECT_CALL', true);
     await first.set('hosted_alice', 'PREFIX', '!');
     await first.set('hosted_alice', 'MODE', 'public');
+    await first.set('hosted_alice', 'OWNER_NUMBER', '254712345678');
     assert.deepEqual(first.get('hosted_alice'), {
       ...defaults,
       AUTO_STATUS_SEEN: false,
@@ -35,7 +37,8 @@ test('hosted preferences survive reload and remain session-scoped', async () => 
       AUTO_TYPING: true,
       REJECT_CALL: true,
       PREFIX: '!',
-      MODE: 'public'
+      MODE: 'public',
+      OWNER_NUMBER: '254712345678'
     });
     assert.deepEqual(first.get('hosted_bob'), defaults);
 
@@ -47,7 +50,8 @@ test('hosted preferences survive reload and remain session-scoped', async () => 
       AUTO_TYPING: true,
       REJECT_CALL: true,
       PREFIX: '!',
-      MODE: 'public'
+      MODE: 'public',
+      OWNER_NUMBER: '254712345678'
     });
     assert.deepEqual(restored.get('hosted_bob'), defaults);
     const mode = (await fs.stat(filePath)).mode & 0o777;

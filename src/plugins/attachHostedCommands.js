@@ -5,6 +5,7 @@ import { registerGroupCommands } from './registerGroupCommands.js';
 import { registerUtilityCommands } from './registerUtilityCommands.js';
 import { registerGitHubInformationCommands } from './registerGitHubInformationCommands.js';
 import { registerAutomationCommands } from './registerAutomationCommands.js';
+import { registerOwnerCommands } from './registerOwnerCommands.js';
 
 const attachedHostedSockets = new WeakMap();
 
@@ -106,6 +107,7 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
   registerUtilityCommands(router, socket);
   registerGitHubInformationCommands(router, options.githubInformation);
   registerAutomationCommands(router, { onPreferenceChange: options.onPreferenceChange });
+  registerOwnerCommands(router, socket, { onPreferenceChange: options.onPreferenceChange });
 
   const onMessagesUpsert = async ({ type, messages = [] } = {}) => {
     if (type !== 'notify' || !Array.isArray(messages)) return;

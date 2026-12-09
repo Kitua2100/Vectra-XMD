@@ -26,6 +26,9 @@ These commands are native hosted handlers; they do not dynamically import legacy
 | `.help`, `.menu`, `.commands` | Lists commands registered in the active hosted router | Generated from the router registry; does not advertise unregistered legacy commands |
 | `.info` | Reports runtime, mode and active prefix | No secrets or session identifiers exposed |
 | `.setprefix` | Changes the active session's command prefix | Validates 1–4 non-whitespace characters and persists per hosted session across restart |
+| `.setowner` | Configures the owner contact number for the linked account | Validates international phone format; persists separately for each hosted session; self-chat only |
+| `.owner` | Sends the configured owner as a WhatsApp contact card | Requires a configured per-session contact; self-chat only |
+| `.report`, `.bug`, `.request` | Forwards a bounded issue or feature request to the configured owner contact | Self-chat only; 1,000-character limit, 30-second send cooldown and duplicate-message protection |
 | `.gpinfo`, `.ginfo`, `.groupinfo` | Reports current group name, description, creation date, owner, member and admin counts | Group context required |
 | `.tagall` | Sends a visible member list with mentions | Bot must be a group admin |
 | `.hidetag` | Sends the supplied text while mentioning group members | Bot must be a group admin |

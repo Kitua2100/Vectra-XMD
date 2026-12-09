@@ -75,13 +75,16 @@ are not loaded into hosted sessions.
 
 Available hosted commands (replace the dot with your configured prefix):
 
-- **General:** `.ping`, `.help`, `.menu`, `.commands`, `.alive`, `.uptime`, `.runtime`, `.info`, `.setprefix <prefix>`, `.autostatus on|off` (aliases: `.autoview`, `.statusview`).
+- **General:** `.ping`, `.help`, `.menu`, `.commands`, `.alive`, `.uptime`, `.runtime`, `.info`, `.setprefix <prefix>`.
+- **Owner contact and reports:** `.setowner <international-number>`, `.owner`, `.report <message>`, `.bug <message>`, `.request <message>`. Configure the contact separately for each linked account; these commands work only in self-chat.
+- **Automation and mode:** `.mode private|public`, `.autostatus on|off` (aliases: `.autoview`, `.statusview`), `.autoread on|off`, `.alwaysonline on|off`, `.autotyping on|off`, `.autorecording on|off`, `.autoreact on|off`, `.anticall on|off`.
 - **Utilities:** `.cal`, `.calc`, `.ebinary`, `.dbinary`, `.toqr`, `.readqr`.
+- **GitHub information:** `.repo`, `.sc`, `.script`, `.githubstalk <username>`, `.ghstalk <username>`.
 - **Group information:** `.gpinfo`, `.ginfo`, `.groupinfo`.
 - **Group administration:** `.tagall`, `.hidetag <message>`,
   `.promote`, `.admin`, `.demote`, `.unadmin`, `.kick`, `.remove`,
-  `.linkgc`, `.grouplink`, `.invite`, `.add`, `.revoke`,
-  `.setdesc <description>`, `.setgroupname <name>`.
+  `.linkgc`, `.grouplink`, `.invite <international-number>`, `.add <international-number>`,
+  `.revoke`, `.revokelink`, `.setdesc <description>`, `.setgroupname <name>`, `.group open|close`.
 
 Automatic status viewing is enabled by default for hosted sessions. Use `.autostatus off` to stop marking contacts' WhatsApp statuses as viewed, and `.autostatus on` to enable it again. This preference is saved per hosted session and restored after reconnects and service restarts.
 
