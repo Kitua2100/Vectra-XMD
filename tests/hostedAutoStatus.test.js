@@ -97,7 +97,7 @@ test('auto-status command persists the preference through its storage callback',
 });
 
 
-test('status IDs are scoped by participant and reserved before the read completes', async () => {
+test('status IDs are scoped by participant', async () => {
   const session = makeSocket('alice');
   const first = await status(session, 'shared-status-id', false, '254700000001@s.whatsapp.net');
   const second = await status(session, 'shared-status-id', false, '254700000002@s.whatsapp.net');
