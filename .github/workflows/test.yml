@@ -27,9 +27,7 @@ jobs:
         with:
           node-version: 24.22.3
           cache: npm
-      - name: Resolve and install dependencies
-        run: |
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-          npm ci
+      - name: Install locked dependencies
+        run: npm ci
       - name: Run complete automated test suite
         run: node --test tests/*.test.js
