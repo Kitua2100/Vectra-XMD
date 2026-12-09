@@ -56,7 +56,7 @@ test('githubstalk validates usernames and formats profile plus repositories', as
 
 test('GitHub commands handle not-found and rate-limit responses without throwing', async () => {
   const router = makeRouter(async () => ({ ok: false, status: 404 }));
-  assert.match(await dispatch(router, '.repo'), /not found/i);
+  assert.match(await dispatch(router, '.repoinfo'), /not found/i);
   const limited = makeRouter(async () => ({ ok: false, status: 429 }));
   assert.match(await dispatch(limited, '.githubstalk octocat'), /rate limit/i);
 });
