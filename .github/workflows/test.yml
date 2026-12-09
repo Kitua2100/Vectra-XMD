@@ -31,16 +31,4 @@ jobs:
         run: npm ci
       - name: Run complete automated test suite
         run: |
-          set -uo pipefail
-          failed=0
-          for file in tests/*.test.js; do
-            echo "===== TEST FILE: $file ====="
-            if timeout --signal=TERM --kill-after=5s 60s node --test "$file"; then
-              :
-            else
-              code=$?
-              echo "===== FAILED OR TIMED OUT: $file (exit $code) ====="
-              failed=1
-            fi
-          done
-          exit "$failed"
+          node --test --test-concurrency=1 tests/*.test.js
