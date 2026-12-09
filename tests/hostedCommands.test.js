@@ -211,3 +211,26 @@ test('hosted group moderation rejects non-admin bot and non-member targets', asy
   await flush();
   assert.match(sent[0][1].text, /Vectra must be a group admin/);
 });
+
+
+test('hosted command listeners attach once and clean up when the socket closes', () => {
+  const ev = new EventEmitter();
+  const socket = {
+    ev,
+    user: { id: '254700000000@s.whatsapp.net' },
+    sendMessage: async () => {}
+  };
+  const first = attachHostedCommands({ authorize }, 'alice', socket);
+  const second = attachHostedCommands({ authorize }, 'alice', socket);
+  assert.equal(first, second);
+  assert.equal(ev.listenerCount('messages.upsert'), 1);
+  assert.equal(ev.listenerCount('connection.update'), 1);
+
+  ev.emit('connection.update', { connection: 'close' });
+  assert.equal(ev.listenerCount('messages.upsert'), 0);
+  assert.equal(ev.listenerCount('connection.update'), 0);
+
+  const replacement = attachHostedCommands({ authorize }, 'alice', socket);
+  assert.notEqual(replacement, first);
+  assert.equal(ev.listenerCount('messages.upsert'), 1);
+});
