@@ -13,10 +13,8 @@ function extractText(message) {
     ?? '';
 }
 
-// Baileys marks messages sent by this account as fromMe=true, including
-// commands sent to the account's own private chat. Only allow those messages
-// when the destination is the account's own user JID/LID; never run commands
-// sent by the bot into groups or other people's chats.
+// Hosted sessions execute commands only from the connected account's own
+// self-chat. Device suffixes are transport metadata and are not identity.
 function canonicalUserJid(value) {
   if (typeof value !== 'string') return null;
   const at = value.lastIndexOf('@');
@@ -27,8 +25,8 @@ function canonicalUserJid(value) {
   return user + '@' + server;
 }
 
-function isAllowedMessage(key, socket) {
-  if (!key?.fromMe) return true;
+function isOwnerSelfChat(key, socket) {
+  if (key?.fromMe !== true) return false;
   const destination = canonicalUserJid(key.remoteJid);
   if (!destination) return false;
   const ownJids = [socket.user?.id, socket.user?.lid]
@@ -53,8 +51,8 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
     for (const item of messages) {
       const key = item?.key;
       const jid = key?.remoteJid;
-      if (!key || !jid || !/@(?:s\.whatsapp\.net|lid|g\.us)$/.test(jid) ||
-          !isAllowedMessage(key, socket)) continue;
+      if (!key || !jid || !/@(?:s\.whatsapp\.net|lid)$/.test(jid) ||
+          !isOwnerSelfChat(key, socket)) continue;
       const text = extractText(item.message);
       if (typeof text !== 'string') continue;
       try {

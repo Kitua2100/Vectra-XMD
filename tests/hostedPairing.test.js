@@ -72,14 +72,18 @@ test('hosted pairing isolates status and starts the linked session command route
     const [[id, socket]] = sockets;
     socket.ev.emit('connection.update', { connection: 'open' });
     assert.deepEqual(await status(ticket), { status: 'online' });
-    const jid = '254712345678@s.whatsapp.net';
-    const ping = fromMe => ({
+    const selfJid = '254700000099@s.whatsapp.net';
+    const otherJid = '254712345678@s.whatsapp.net';
+    socket.ev.emit('messages.upsert', {
       type: 'notify',
-      messages: [{ key: { remoteJid: jid, fromMe }, message: { conversation: '.ping' } }]
+      messages: [
+        { key: { remoteJid: otherJid, fromMe: false }, message: { conversation: '.ping' } },
+        { key: { remoteJid: otherJid, fromMe: true }, message: { conversation: '.ping' } },
+        { key: { remoteJid: selfJid, fromMe: true }, message: { conversation: '.ping' } }
+      ]
     });
-    socket.ev.emit('messages.upsert', ping(false));
-    socket.ev.emit('messages.upsert', ping(true));
-    assert.deepEqual(replies, [[jid, { text: 'pong' }]]);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(replies, [[selfJid, { text: 'pong' }]]);
 
     await mkdir(path.join(authDir, id), { recursive: true });
     await writeFile(path.join(authDir, id, 'creds.json'), '{"registered":true}');
