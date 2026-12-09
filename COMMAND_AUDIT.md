@@ -23,6 +23,10 @@ These commands are native hosted handlers; they do not dynamically import legacy
 | `.toqr` | Generates a QR PNG in the current chat | Input length limited; in-memory image generation |
 | `.ping` | Replies with message age in milliseconds when available | Only verified messages from the linked account |
 | `.help` | Lists commands registered in the active hosted router | Does not advertise unregistered legacy commands |
+| `.menu`, `.commands` | Aliases for the active command list | Generated from the router registry |
+| `.runtime`, `.uptime` | Reports service uptime | Uses process uptime only |
+| `.info` | Reports runtime, mode and active prefix | No secrets or session identifiers exposed |
+| `.setprefix` | Changes the active session's command prefix | Validates 1–4 non-whitespace characters; currently in-memory only, not restored after restart |
 | `.gpinfo`, `.ginfo`, `.groupinfo` | Reports current group name, description, creation date, owner, member and admin counts | Group context required |
 | `.tagall` | Sends a visible member list with mentions | Bot must be a group admin |
 | `.hidetag` | Sends the supplied text while mentioning group members | Bot must be a group admin |
@@ -49,11 +53,11 @@ Participant mutations are limited to 10 targets per command. Group metadata and 
 9. **Unbounded media work:** `plugins/play.js` downloads remote media and starts FFmpeg without a process timeout; it attempts to import `ffmpeg-static`, which is not declared in the current package manifest. Add download size, duration, timeout and concurrency limits before enabling it.
 10. **Temporary-file handling:** `plugins/qrgenerater.js` writes generated PDFs into the project root and does not await stream errors/cleanup robustly. Use a unique temporary directory and guaranteed cleanup.
 11. **Command menu drift:** the legacy menus advertise commands that are absent, renamed, or not enabled in hosted mode (including `hd`, `romovebg`, and several older menu entries). Menus should be generated from the actual command registry.
-12. **Settings persistence is not integrated:** `SqliteSettingsStore` exists, but the production app does not wire it into the command router. Runtime command enable/disable and configuration changes are not yet durable across restart.
+13. **Settings persistence is not integrated:** `SqliteSettingsStore` exists, but the production app does not wire it into the command router. Runtime command enable/disable and configuration changes are not yet durable across restart.
 
 ## Not yet enabled in hosted sessions
 
-All legacy plugins remain disabled in hosted mode pending individual review. This includes downloads, AI, image tools, stickers, converters, owner controls, status automation, and group-event automation. Their presence in the repository is not proof that they are functional or safe in a multi-user process.
+Legacy automatic-status toggles are intentionally not exposed in hosted mode until a per-session status-event handler exists. All legacy plugins remain disabled in hosted mode pending individual review. This includes downloads, AI, image tools, stickers, converters, owner controls, status automation, and group-event automation. Their presence in the repository is not proof that they are functional or safe in a multi-user process.
 
 The next review batches should be:
 
