@@ -39,7 +39,7 @@
     "fluent-ffmpeg": "^2.1.3",
     "fs-extra": "^11.2.0",
     "human-readable": "^0.2.1",
-    "jimp": "^2.3.0",
+    "jimp": "1.6.1",
     "jpeg-js": "^0.4.4",
     "jsqr": "^1.4.0",
     "megajs": "^1.1.0",
