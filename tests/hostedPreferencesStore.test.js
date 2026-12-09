@@ -5,50 +5,47 @@ import os from 'node:os';
 import path from 'node:path';
 import HostedPreferencesStore from '../src/core/HostedPreferencesStore.js';
 
+const defaults = {
+  AUTO_STATUS_SEEN: true,
+  AUTO_READ: false,
+  ALWAYS_ONLINE: false,
+  AUTO_TYPING: false,
+  AUTO_RECORDING: false,
+  AUTO_REACT: false,
+  REJECT_CALL: false
+};
+
 test('hosted preferences survive reload and remain session-scoped', async () => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'vectra-preferences-'));
   const filePath = path.join(directory, 'hosted-preferences.json');
   try {
     const first = await new HostedPreferencesStore({ filePath }).load();
-    assert.deepEqual(first.get('hosted_alice'), {
-      AUTO_STATUS_SEEN: true,
-      AUTO_READ: false,
-      ALWAYS_ONLINE: false,
-      AUTO_TYPING: true,
-      AUTO_RECORDING: false,
-      AUTO_REACT: false,
-      REJECT_CALL: false
-    });
+    assert.deepEqual(first.get('hosted_alice'), defaults);
     await first.set('hosted_alice', 'AUTO_STATUS_SEEN', false);
     await first.set('hosted_alice', 'AUTO_READ', true);
     await first.set('hosted_alice', 'AUTO_TYPING', true);
     await first.set('hosted_alice', 'REJECT_CALL', true);
     await first.set('hosted_alice', 'PREFIX', '!');
     assert.deepEqual(first.get('hosted_alice'), {
+      ...defaults,
       AUTO_STATUS_SEEN: false,
       AUTO_READ: true,
-      ALWAYS_ONLINE: false,
-      AUTO_TYPING: false,
-      AUTO_RECORDING: false,
-      AUTO_REACT: false,
+      AUTO_TYPING: true,
       REJECT_CALL: true,
       PREFIX: '!'
     });
-    assert.deepEqual(first.get('hosted_bob'), {
-      AUTO_STATUS_SEEN: true,
-      AUTO_READ: false
-    });
+    assert.deepEqual(first.get('hosted_bob'), defaults);
 
     const restored = await new HostedPreferencesStore({ filePath }).load();
     assert.deepEqual(restored.get('hosted_alice'), {
+      ...defaults,
       AUTO_STATUS_SEEN: false,
       AUTO_READ: true,
+      AUTO_TYPING: true,
+      REJECT_CALL: true,
       PREFIX: '!'
     });
-    assert.deepEqual(restored.get('hosted_bob'), {
-      AUTO_STATUS_SEEN: true,
-      AUTO_READ: false
-    });
+    assert.deepEqual(restored.get('hosted_bob'), defaults);
     const mode = (await fs.stat(filePath)).mode & 0o777;
     assert.equal(mode, 0o600);
   } finally {
