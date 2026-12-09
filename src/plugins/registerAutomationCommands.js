@@ -12,8 +12,8 @@ export function registerAutomationCommands(router, { onPreferenceChange } = {}) 
   router.register('mode', async ({ args, reply }) => {
     const setting = args.trim().toLowerCase();
     if (!['private', 'public'].includes(setting)) {
-      return reply('Usage: .mode private|public\\nCurrent mode: ' + config.MODE.toUpperCase() +
-        '\\nPrivate: ignores group commands and suppresses automatic group reactions/presence.\\nPublic: permits owner-issued group commands and enabled group automations.');
+      return reply('Usage: .mode private|public\nCurrent mode: ' + config.MODE.toUpperCase() +
+        '\nPrivate: ignores group commands and suppresses automatic group reactions/presence.\nPublic: permits owner-issued group commands and enabled group automations.');
     }
     const previous = config.MODE;
     config.MODE = setting;
