@@ -129,7 +129,7 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
 
       if (item?.key?.fromMe !== true &&
           typeof item?.key?.remoteJid === 'string' &&
-          /@(?:s\\.whatsapp\\.net|lid|g\\.us)$/.test(item.key.remoteJid) &&
+          /@(?:s\.whatsapp\.net|lid|g\.us)$/.test(item.key.remoteJid) &&
           typeof item?.key?.id === 'string' &&
           typeof socket.readMessages === 'function') {
         await config.runWithSessionConfig(sessionConfig, async () => {
