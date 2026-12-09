@@ -8,6 +8,8 @@ const authorize = (principal, sessionId) => {
   if (principal !== sessionId) throw new Error('Access denied');
 };
 
+const flush = () => new Promise(resolve => setImmediate(resolve));
+
 test('router supports a configured legacy dot prefix', async () => {
   const router = new SessionCommandRouter({ authorize, prefix: '.' });
   let output = '';
@@ -22,30 +24,7 @@ test('router supports a configured legacy dot prefix', async () => {
   }), false);
 });
 
-test('hosted commands listen to incoming user messages and quote the reply', async () => {
-  const ev = new EventEmitter();
-  const sent = [];
-  const socket = {
-    ev,
-    sendMessage: async (...args) => { sent.push(args); }
-  };
-  const access = { authorize };
-  const router = attachHostedCommands(access, 'alice', socket);
-  assert.ok(router.list('alice', 'alice').some(command => command.name === 'ping'));
-
-  const incoming = {
-    key: { remoteJid: '254700000001@s.whatsapp.net', fromMe: false, id: 'incoming-1' },
-    message: { conversation: '.ping' }
-  };
-  ev.emit('messages.upsert', { type: 'notify', messages: [incoming] });
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(sent.length, 1);
-  assert.equal(sent[0][0], incoming.key.remoteJid);
-  assert.equal(sent[0][1].text, 'pong');
-  assert.equal(sent[0][2].quoted, incoming);
-});
-
-test('hosted commands accept self-chat messages sent by the connected account', async () => {
+test('hosted commands accept self-chat messages and quote the reply', async () => {
   const ev = new EventEmitter();
   const sent = [];
   const ownJid = '254700000000:12@s.whatsapp.net';
@@ -54,20 +33,42 @@ test('hosted commands accept self-chat messages sent by the connected account', 
     user: { id: ownJid },
     sendMessage: async (...args) => { sent.push(args); }
   };
-  attachHostedCommands({ authorize }, 'alice', socket);
+  const router = attachHostedCommands({ authorize }, 'alice', socket);
+  assert.ok(router.list('alice', 'alice').some(command => command.name === 'ping'));
+
   const selfChat = {
     key: { remoteJid: '254700000000@s.whatsapp.net', fromMe: true, id: 'self-1' },
     message: { conversation: '.ping' }
   };
   ev.emit('messages.upsert', { type: 'notify', messages: [selfChat] });
-  await new Promise(resolve => setImmediate(resolve));
+  await flush();
   assert.equal(sent.length, 1);
   assert.equal(sent[0][0], selfChat.key.remoteJid);
   assert.equal(sent[0][1].text, 'pong');
   assert.equal(sent[0][2].quoted, selfChat);
 });
 
-test('hosted command listener ignores messages sent by the bot to other chats', async () => {
+test('hosted commands reject incoming messages from other private chats', async () => {
+  const ev = new EventEmitter();
+  const sent = [];
+  const socket = {
+    ev,
+    user: { id: '254700000000@s.whatsapp.net' },
+    sendMessage: async (...args) => sent.push(args)
+  };
+  attachHostedCommands({ authorize }, 'alice', socket);
+  ev.emit('messages.upsert', {
+    type: 'notify',
+    messages: [{
+      key: { remoteJid: '254700000001@s.whatsapp.net', fromMe: false },
+      message: { conversation: '.ping' }
+    }]
+  });
+  await flush();
+  assert.equal(sent.length, 0);
+});
+
+test('hosted commands reject bot-originated messages to other chats and groups', async () => {
   const ev = new EventEmitter();
   const sent = [];
   const socket = {
@@ -86,6 +87,22 @@ test('hosted command listener ignores messages sent by the bot to other chats', 
       message: { conversation: '.ping' }
     }]
   });
-  await new Promise(resolve => setImmediate(resolve));
+  await flush();
+  assert.equal(sent.length, 0);
+});
+
+test('hosted commands fail closed until the socket exposes its own identity', async () => {
+  const ev = new EventEmitter();
+  const sent = [];
+  const socket = { ev, sendMessage: async (...args) => sent.push(args) };
+  attachHostedCommands({ authorize }, 'alice', socket);
+  ev.emit('messages.upsert', {
+    type: 'notify',
+    messages: [{
+      key: { remoteJid: '254700000000@s.whatsapp.net', fromMe: true },
+      message: { conversation: '.ping' }
+    }]
+  });
+  await flush();
   assert.equal(sent.length, 0);
 });
