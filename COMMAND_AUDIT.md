@@ -22,6 +22,7 @@ These commands are native hosted handlers; they do not dynamically import legacy
 | `.toqr` | Generates a QR PNG in the current chat | Input length limited; in-memory image generation |
 | `.readqr` | Decodes a quoted QR image | In-memory processing; 3 MB input and 12 MP dimension limits; no disk writes |
 | `.autostatus`, `.autoview`, `.statusview` | Enables/disables automatic status viewing | Per-session preference is persisted; own statuses and duplicate status IDs are ignored |
+| `.autoread` | Enables/disables read receipts for incoming private and group messages | Opt-in by default; per-session preference is persisted and duplicate message IDs are suppressed |
 | `.ping` | Replies with message age in milliseconds when available | Only verified messages from the linked account |
 | `.help`, `.menu`, `.commands` | Lists commands registered in the active hosted router | Generated from the router registry; does not advertise unregistered legacy commands |
 | `.info` | Reports runtime, mode and active prefix | No secrets or session identifiers exposed |
