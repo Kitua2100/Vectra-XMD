@@ -6,7 +6,7 @@ const authorize = (user,session) => { if (user !== session) throw new Error('Acc
 test('commands execute only for owned session', async () => {
  const r=registerBuiltins(new SessionCommandRouter({authorize})); let out='';
  assert.equal(await r.dispatch({principal:'alice',sessionId:'alice',text:'!ping',reply:x=>{out=x}}),true);
- assert.equal(out,'pong');
+ assert.equal(out,'Pong!');
  await assert.rejects(()=>r.dispatch({principal:'bob',sessionId:'alice',text:'!ping',reply:()=>{}}),/Access denied/);
 });
 test('per-session disable is isolated',async()=>{
