@@ -79,7 +79,8 @@ Available hosted commands (replace the dot with your configured prefix):
 - **Utilities:** `.cal`, `.calc`, `.ebinary`, `.dbinary`, `.toqr`.
 - **Group information:** `.gpinfo`, `.ginfo`, `.groupinfo`.
 - **Group administration:** `.tagall`, `.hidetag <message>`,
-  `.promote`, `.admin`, `.demote`, `.unadmin`, `.kick`, `.remove`,\n  `.linkgc`, `.grouplink`, `.invite`, `.add`, `.revoke`,
+  `.promote`, `.admin`, `.demote`, `.unadmin`, `.kick`, `.remove`,
+  `.linkgc`, `.grouplink`, `.invite`, `.add`, `.revoke`,
   `.setdesc <description>`, `.setgroupname <name>`.
 
 Automatic status viewing is enabled by default for hosted sessions. Use `.autostatus off` to stop marking contacts' WhatsApp statuses as viewed, and `.autostatus on` to enable it again. This preference is saved per hosted session and restored after reconnects and service restarts.
