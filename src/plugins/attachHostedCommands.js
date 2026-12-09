@@ -93,7 +93,7 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
   }
 
   const sessionConfig = config.createSessionConfig(sessionOverrides);
-  sessionConfig.HOSTED_SESSION = true;
+  sessionConfig.HOSTED_SESSION = options.hostedSession === true;
   sessionConfig.OWNER_NUMBER = typeof sessionOverrides.OWNER_NUMBER === 'string'
     ? sessionOverrides.OWNER_NUMBER.replace(/[^0-9]/g, '')
     : '';
@@ -193,7 +193,7 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
         await config.runWithSessionConfig(sessionConfig, async () => {
           if (!text.trim().startsWith(config.PREFIX)) return;
           await router.dispatch({
-            principal: sessionId,
+            principal: options.principalId ?? sessionId,
             sessionId,
             text,
             ...context,
