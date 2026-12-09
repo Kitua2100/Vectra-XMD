@@ -31,8 +31,8 @@ async function command(session, text) {
   await flush();
 }
 
-async function status(session, id, fromMe = false) {
-  const key = { remoteJid: 'status@broadcast', participant: '254700000099@s.whatsapp.net', fromMe, id };
+async function status(session, id, fromMe = false, participant = '254700000099@s.whatsapp.net') {
+  const key = { remoteJid: 'status@broadcast', participant, fromMe, id };
   session.ev.emit('messages.upsert', { type: 'notify', messages: [{ key, message: { imageMessage: {} } }] });
   await flush();
   return key;
@@ -94,4 +94,46 @@ test('auto-status command persists the preference through its storage callback',
   assert.deepEqual(saved, [['AUTO_STATUS_SEEN', false]]);
   await command(session, '.autostatus on');
   assert.deepEqual(saved, [['AUTO_STATUS_SEEN', false], ['AUTO_STATUS_SEEN', true]]);
+});
+
+
+test('status IDs are scoped by participant and reserved before the read completes', async () => {
+  const session = makeSocket('alice');
+  const first = await status(session, 'shared-status-id', false, '254700000001@s.whatsapp.net');
+  const second = await status(session, 'shared-status-id', false, '254700000002@s.whatsapp.net');
+  assert.equal(session.reads.length, 2);
+  assert.deepEqual(session.reads, [first, second]);
+});
+
+test('auto-read is opt-in per session and deduplicates concurrent message events', async () => {
+  const alice = makeSocket('alice');
+  const bob = makeSocket('bob');
+
+  await command(alice, '.autoread on');
+  assert.match(alice.sent[0][1].text, /now ON/);
+
+  const incoming = (session, id) => {
+    const key = { remoteJid: '254700000099@s.whatsapp.net', fromMe: false, id };
+    session.ev.emit('messages.upsert', {
+      type: 'notify',
+      messages: [{ key, message: { conversation: 'hello' } }]
+    });
+    return key;
+  };
+
+  const aliceKey = incoming(alice, 'alice-message-1');
+  incoming(alice, 'alice-message-1');
+  const bobKey = incoming(bob, 'bob-message-1');
+  await flush();
+
+  assert.equal(alice.reads.length, 1);
+  assert.deepEqual(alice.reads[0], aliceKey);
+  assert.equal(bob.reads.length, 0);
+  assert.equal(bobKey.id, 'bob-message-1');
+
+  await command(alice, '.autoread off');
+  assert.match(alice.sent[1][1].text, /now OFF/);
+  incoming(alice, 'alice-message-2');
+  await flush();
+  assert.equal(alice.reads.length, 1);
 });
