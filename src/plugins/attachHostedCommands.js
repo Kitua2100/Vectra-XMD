@@ -4,6 +4,7 @@ import { registerBuiltins } from './registerBuiltins.js';
 import { registerGroupCommands } from './registerGroupCommands.js';
 import { registerUtilityCommands } from './registerUtilityCommands.js';
 import { registerGitHubInformationCommands } from './registerGitHubInformationCommands.js';
+import { registerAutomationCommands } from './registerAutomationCommands.js';
 
 const attachedHostedSockets = new WeakMap();
 
@@ -104,6 +105,7 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
   registerGroupCommands(router, socket);
   registerUtilityCommands(router, socket);
   registerGitHubInformationCommands(router, options.githubInformation);
+  registerAutomationCommands(router, { onPreferenceChange: options.onPreferenceChange });
 
   const onMessagesUpsert = async ({ type, messages = [] } = {}) => {
     if (type !== 'notify' || !Array.isArray(messages)) return;
@@ -126,6 +128,30 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
           }
         });
         continue;
+      }
+
+      if (item?.key?.fromMe !== true &&
+          typeof item?.key?.remoteJid === 'string' &&
+          item.key.remoteJid !== 'status@broadcast') {
+        await config.runWithSessionConfig(sessionConfig, async () => {
+          const chatJid = item.key.remoteJid;
+          try {
+            if (config.ALWAYS_ONLINE === true && typeof socket.sendPresenceUpdate === 'function') {
+              await socket.sendPresenceUpdate('available', chatJid);
+            }
+            if (config.AUTO_TYPING === true && typeof socket.sendPresenceUpdate === 'function') {
+              await socket.sendPresenceUpdate('composing', chatJid);
+            }
+            if (config.AUTO_RECORDING === true && typeof socket.sendPresenceUpdate === 'function') {
+              await socket.sendPresenceUpdate('recording', chatJid);
+            }
+            if (config.AUTO_REACT === true && typeof socket.sendMessage === 'function' && item.key.id) {
+              await socket.sendMessage(chatJid, { react: { text: '🤖', key: item.key } });
+            }
+          } catch (error) {
+            console.error('Hosted message automation failed:', error?.message || 'unknown error');
+          }
+        });
       }
 
       if (item?.key?.fromMe !== true &&
@@ -172,14 +198,40 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
   };
 
   const onConnectionUpdate = update => {
+    if (update?.connection === 'open' && config.ALWAYS_ONLINE === true &&
+        typeof socket.sendPresenceUpdate === 'function') {
+      void config.runWithSessionConfig(sessionConfig, () =>
+        socket.sendPresenceUpdate('available').catch(error =>
+          console.error('Hosted always-online presence failed:', error?.message || 'unknown error')
+        )
+      );
+    }
     if (update?.connection !== 'close') return;
     removeListener(socket.ev, 'messages.upsert', onMessagesUpsert);
     removeListener(socket.ev, 'connection.update', onConnectionUpdate);
+    removeListener(socket.ev, 'call', onCall);
     attachedHostedSockets.delete(socket);
+  };
+
+  const onCall = async updates => {
+    try {
+      await config.runWithSessionConfig(sessionConfig, async () => {
+        if (config.REJECT_CALL !== true || typeof socket.rejectCall !== 'function') return;
+        const calls = Array.isArray(updates) ? updates : [updates];
+        for (const call of calls) {
+          if (call?.status !== 'offer' || typeof call.id !== 'string' || typeof call.from !== 'string') continue;
+          await socket.rejectCall(call.id, call.from);
+          await socket.sendMessage(call.from, { text: 'Calls are not accepted by this WhatsApp account.' });
+        }
+      });
+    } catch (error) {
+      console.error('Hosted anti-call failed:', error?.message || 'unknown error');
+    }
   };
 
   socket.ev.on('messages.upsert', onMessagesUpsert);
   socket.ev.on('connection.update', onConnectionUpdate);
+  socket.ev.on('call', onCall);
   attachedHostedSockets.set(socket, { sessionId, router });
   return router;
 }

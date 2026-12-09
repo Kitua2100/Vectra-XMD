@@ -39,9 +39,10 @@ export class HostedPreferencesStore {
     for (const [sessionId, value] of Object.entries(data.preferences)) {
       this.validateId(sessionId);
       if (!value || typeof value !== 'object' || Array.isArray(value) ||
-          Object.keys(value).some(key => !['AUTO_STATUS_SEEN', 'AUTO_READ', 'PREFIX'].includes(key)) ||
+          Object.keys(value).some(key => !['AUTO_STATUS_SEEN', 'AUTO_READ', 'ALWAYS_ONLINE', 'AUTO_TYPING', 'AUTO_RECORDING', 'AUTO_REACT', 'REJECT_CALL', 'PREFIX'].includes(key)) ||
           (value.AUTO_STATUS_SEEN !== undefined && typeof value.AUTO_STATUS_SEEN !== 'boolean') ||
           (value.AUTO_READ !== undefined && typeof value.AUTO_READ !== 'boolean') ||
+          ['ALWAYS_ONLINE', 'AUTO_TYPING', 'AUTO_RECORDING', 'AUTO_REACT', 'REJECT_CALL'].some(key => value[key] !== undefined && typeof value[key] !== 'boolean') ||
           (value.PREFIX !== undefined && !validPrefix(value.PREFIX))) {
         throw new Error('Invalid hosted session preferences');
       }
@@ -69,6 +70,11 @@ export class HostedPreferencesStore {
     return {
       AUTO_STATUS_SEEN: saved.AUTO_STATUS_SEEN ?? true,
       AUTO_READ: saved.AUTO_READ ?? false,
+      ALWAYS_ONLINE: saved.ALWAYS_ONLINE ?? false,
+      AUTO_TYPING: saved.AUTO_TYPING ?? false,
+      AUTO_RECORDING: saved.AUTO_RECORDING ?? false,
+      AUTO_REACT: saved.AUTO_REACT ?? false,
+      REJECT_CALL: saved.REJECT_CALL ?? false,
       ...(saved.PREFIX === undefined ? {} : { PREFIX: saved.PREFIX })
     };
   }
@@ -76,7 +82,7 @@ export class HostedPreferencesStore {
   set(sessionId, key, value) {
     this.ensureLoaded();
     this.validateId(sessionId);
-    const valid = ['AUTO_STATUS_SEEN', 'AUTO_READ'].includes(key)
+    const valid = ['AUTO_STATUS_SEEN', 'AUTO_READ', 'ALWAYS_ONLINE', 'AUTO_TYPING', 'AUTO_RECORDING', 'AUTO_REACT', 'REJECT_CALL'].includes(key)
       ? typeof value === 'boolean'
       : key === 'PREFIX' && validPrefix(value);
     if (!valid) throw new Error('Unsupported hosted preference');

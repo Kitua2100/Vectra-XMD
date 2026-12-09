@@ -247,4 +247,22 @@ export function registerGroupCommands(router, socket) {
       await reply(error.message || 'Unable to update the group name.');
     }
   });
+
+  router.register('group', async ({ chatJid, args, reply }) => {
+    try {
+      await getGroupContext(socket, chatJid);
+      const setting = args.trim().toLowerCase();
+      if (!['open', 'close'].includes(setting)) {
+        throw new Error('Usage: .group open|close (Vectra must be a group admin).');
+      }
+      if (typeof socket.groupSettingUpdate !== 'function') {
+        throw new Error('WhatsApp group settings are unavailable.');
+      }
+      await socket.groupSettingUpdate(chatJid, setting === 'close' ? 'announcement' : 'not_announcement');
+      await reply('Group is now ' + (setting === 'close' ? 'closed' : 'open') + '.');
+    } catch (error) {
+      await reply(error.message || 'Unable to update group settings.');
+    }
+  });
+
 }
