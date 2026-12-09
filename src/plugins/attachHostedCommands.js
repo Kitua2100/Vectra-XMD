@@ -111,15 +111,16 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
         await config.runWithSessionConfig(sessionConfig, async () => {
           const statusId = (item.key.participant || 'status') + ':' + item.key.id;
           if (item.key.fromMe === true || config.AUTO_STATUS_SEEN !== true ||
-              typeof statusId !== 'string' || !statusId ||
+              typeof item.key.id !== 'string' || !item.key.id ||
               viewedStatusIds.has(statusId) || typeof socket.readMessages !== 'function') return;
+          viewedStatusIds.add(statusId);
           try {
             await socket.readMessages([item.key]);
-            viewedStatusIds.add(statusId);
             if (viewedStatusIds.size > 1000) {
               viewedStatusIds.delete(viewedStatusIds.values().next().value);
             }
           } catch (error) {
+            viewedStatusIds.delete(statusId);
             console.error('Hosted status view failed:', error?.message || 'unknown error');
           }
         });
@@ -128,24 +129,24 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
 
       if (item?.key?.fromMe !== true &&
           typeof item?.key?.remoteJid === 'string' &&
-          /@(?:s\.whatsapp\.net|lid|g\.us)$/.test(item.key.remoteJid) &&
+          /@(?:s\\.whatsapp\\.net|lid|g\\.us)$/.test(item.key.remoteJid) &&
           typeof item?.key?.id === 'string' &&
           typeof socket.readMessages === 'function') {
         await config.runWithSessionConfig(sessionConfig, async () => {
           const dedupeKey = item.key.remoteJid + ':' + item.key.id;
           if (config.AUTO_READ !== true || viewedMessageIds.has(dedupeKey)) return;
+          viewedMessageIds.add(dedupeKey);
           try {
             await socket.readMessages([item.key]);
-            viewedMessageIds.add(dedupeKey);
             if (viewedMessageIds.size > 2000) {
               viewedMessageIds.delete(viewedMessageIds.values().next().value);
             }
           } catch (error) {
+            viewedMessageIds.delete(dedupeKey);
             console.error('Hosted auto-read failed:', error?.message || 'unknown error');
           }
         });
       }
-
       const context = getVerifiedCommandChat(item?.key, socket);
       if (!context) continue;
       const text = extractText(item.message);
