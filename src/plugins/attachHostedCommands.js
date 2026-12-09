@@ -130,7 +130,6 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
           typeof item?.key?.remoteJid === 'string' &&
           /@(?:s\.whatsapp\.net|lid|g\.us)$/.test(item.key.remoteJid) &&
           typeof item?.key?.id === 'string' &&
-          config.AUTO_READ === true &&
           typeof socket.readMessages === 'function') {
         await config.runWithSessionConfig(sessionConfig, async () => {
           const dedupeKey = item.key.remoteJid + ':' + item.key.id;
