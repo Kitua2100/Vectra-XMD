@@ -11,6 +11,10 @@ function waitForPairingReady(socket, timeoutMs = 15_000) {
       if (typeof socket.ev.off === 'function') socket.ev.off('connection.update', onUpdate);
       else socket.ev.removeListener?.('connection.update', onUpdate);
     };
+    const initialUpdate = this.connections.getLastConnectionUpdate?.(sessionId);
+    if (typeof initialUpdate?.qr === "string" && initialUpdate.qr) {
+      this.qr.set(sessionId, initialUpdate.qr);
+    }
     const onUpdate = update => {
       if (typeof update.qr === 'string' && update.qr) {
         cleanup();
@@ -145,6 +149,10 @@ export class SessionAccessController {
     // The Baileys socket is returned before its WhatsApp handshake necessarily
     // finishes. Wait for the QR challenge event (or an already observed QR)
     // before requesting the phone-number pairing code.
+    const lastUpdate = this.connections.getLastConnectionUpdate?.(sessionId);
+    if (typeof lastUpdate?.qr === "string" && lastUpdate.qr) {
+      this.qr.set(sessionId, lastUpdate.qr);
+    }
     if (!socket.authState?.creds?.registered && !this.qr.has(sessionId)) {
       try {
         await waitForPairingReady(socket);
