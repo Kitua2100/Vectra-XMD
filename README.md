@@ -61,7 +61,7 @@ directories private.
 ## Run tests
 
 ```sh
-node --test tests/*.test.js
+npm test
 ```
 
 ## Host a shareable pairing page
