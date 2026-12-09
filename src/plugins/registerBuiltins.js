@@ -89,7 +89,7 @@ Current auto-view status: ${config.AUTO_STATUS_SEEN ? 'ON' : 'OFF'}`);
   const autoRead = async ({ args, reply }) => {
     const setting = args.trim().toLowerCase();
     if (!['on', 'off'].includes(setting)) {
-      return reply('Usage: ' + prefix() + 'autoread on|off\\nCurrent auto-read: ' + (config.AUTO_READ ? 'ON' : 'OFF'));
+      return reply('Usage: ' + prefix() + 'autoread on|off\nCurrent auto-read: ' + (config.AUTO_READ ? 'ON' : 'OFF'));
     }
     const previous = config.AUTO_READ;
     const enabled = setting === 'on';
