@@ -81,7 +81,7 @@ function removeListener(ev, event, listener) {
   else ev.removeListener?.(event, listener);
 }
 
-export function attachHostedCommands(access, sessionId, socket, sessionOverrides = {}) {
+export function attachHostedCommands(access, sessionId, socket, sessionOverrides = {}, options = {}) {
   if (!socket?.ev?.on) throw new Error('WhatsApp socket event stream is required');
   const existing = attachedHostedSockets.get(socket);
   if (existing) {
@@ -98,7 +98,7 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
   const router = registerBuiltins(new SessionCommandRouter({
     authorize: (principal, id) => access.authorize(principal, id),
     prefix: () => config.PREFIX
-  }));
+  }), { onPreferenceChange: options.onPreferenceChange });
   registerGroupCommands(router, socket);
   registerUtilityCommands(router, socket);
 
