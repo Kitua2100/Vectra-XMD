@@ -30,7 +30,7 @@ test('help, menu and commands display a categorized list without disabled or dup
     assert.match(output, /\*ɢᴇɴᴇʀᴀʟ\*/);
     assert.match(output, /\|  ᴘɪɴɢ/);
     assert.match(output, /\*ɢʀᴏᴜᴘ\*/);
-    assert.match(output, /\|  ᴊᴏɪɴ\n\|  ᴇxɪᴛ/);
+    assert.match(output, /\|  ᴊᴏɪɴ\n \|  ᴇxɪᴛ/);
     assert.doesNotMatch(output, /disabled-command/);
   }
 });
