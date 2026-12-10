@@ -32,7 +32,11 @@ code, pairing code, QR image, or session files to anyone.
 
 ## Deployment
 
-For the hosted pairing deployment, service hardening, backups, TLS/Nginx setup, validation gates, and rollback steps, follow [the production deployment runbook](deployment/PRODUCTION_DEPLOYMENT.md). Do not expose the management listener directly to the internet.
+Choose an installation path using the [deployment methods guide](deployment/DEPLOYMENT_METHODS.md), which identifies currently documented methods and hosting targets that are still experimental. For production hosted pairing, service hardening, backups, TLS/Nginx setup, validation gates, and rollback, follow [the production deployment runbook](deployment/PRODUCTION_DEPLOYMENT.md). Do not expose the management listener directly to the internet.
+
+## Pairing documentation
+
+See the [WhatsApp pairing guide](deployment/PAIRING_GUIDE.md) for phone-number pairing, QR pairing, hosted pairing, reconnection, logout, troubleshooting, and security procedures.
 
 ## Start the management service
 
