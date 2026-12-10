@@ -15,6 +15,27 @@ trap cleanup EXIT
 docker volume create "$AUTH_VOL" >/dev/null
 docker volume create "$PRIVATE_VOL" >/dev/null
 
+# Seed the isolated persistent volumes BEFORE the application starts and loads
+# its in-memory stores. The helper runs as the same unprivileged image user.
+docker run --rm --user node \
+  -v "$PRIVATE_VOL":/data/private \
+  --entrypoint node vectra-xmd:ci --input-type=module -e '
+    import OwnershipStore from "./src/core/OwnershipStore.js";
+    import UserAuthStore from "./src/core/UserAuthStore.js";
+    const users = await new UserAuthStore({ filePath: "/data/private/users.json" }).load();
+    await users.createUser("ci_user", "CI-only-long-password-2026!");
+    const owners = await new OwnershipStore({ filePath: "/data/private/session-owners.json" }).load();
+    await owners.assign("ci_session", "ci_user");
+  '
+
+docker run --rm --user node \
+  -v "$AUTH_VOL":/data/auth \
+  --entrypoint node vectra-xmd:ci --input-type=module -e '
+    import fs from "node:fs/promises";
+    await fs.mkdir("/data/auth/ci_session", { recursive: true, mode: 0o700 });
+    await fs.writeFile("/data/auth/ci_session/persistence-marker", "isolated-ci-auth-marker", { mode: 0o600 });
+  '
+
 docker run -d --name "$NAME" \
   -p "127.0.0.1:${PORT}:8787" \
   -v "$AUTH_VOL":/data/auth \
@@ -31,16 +52,6 @@ wait_for_health() {
   done
 }
 wait_for_health
-
-docker exec "$NAME" node --input-type=module -e '
-  import OwnershipStore from "./src/core/OwnershipStore.js";
-  import UserAuthStore from "./src/core/UserAuthStore.js";
-  const users = await new UserAuthStore({ filePath: "/data/private/users.json" }).load();
-  await users.createUser("ci_user", "CI-only-long-password-2026!");
-  const owners = await new OwnershipStore({ filePath: "/data/private/session-owners.json" }).load();
-  await owners.assign("ci_session", "ci_user");
-'
-docker exec "$NAME" sh -c 'mkdir -p /data/auth/ci_session && printf "isolated-ci-auth-marker" > /data/auth/ci_session/persistence-marker'
 
 LOGIN_JSON="$(curl --silent --show-error --fail \
   -H 'content-type: application/json' \
