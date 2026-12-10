@@ -2,8 +2,6 @@ function unwrapMessage(message) {
   let current = message;
   for (let i = 0; i < 5; i += 1) {
     const wrapped = current?.ephemeralMessage?.message
-      ?? current?.viewOnceMessage?.message
-      ?? current?.viewOnceMessageV2?.message
       ?? current?.documentWithCaptionMessage?.message;
     if (!wrapped) break;
     current = wrapped;
