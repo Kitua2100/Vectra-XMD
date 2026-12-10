@@ -79,3 +79,49 @@ test('hosted pairing isolates status and starts the linked session command route
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('hosted pairing supports QR mode without requesting a phone number', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'vectra-qr-pair-'));
+  const sockets = [];
+  const options = {
+    privateDir: path.join(dir, 'private'),
+    authDir: path.join(dir, 'auth'),
+    enableHostedPairing: true,
+    maxSessions: 1,
+    socketFactory: async () => {
+      const socket = { ev: new EventEmitter(), end: async () => {} };
+      sockets.push(socket);
+      setTimeout(() => socket.ev.emit('connection.update', { qr: 'vectra-test-qr-payload' }), 20);
+      return socket;
+    }
+  };
+  const app = await createMultiUserApp(options);
+  try {
+    const { port } = await app.listen({ port: 0 });
+    const origin = `http://127.0.0.1:${port}`;
+    const response = await fetch(origin + '/pair/api/start', {
+      method: 'POST',
+      headers: { origin, 'content-type': 'application/json' },
+      body: JSON.stringify({ mode: 'qr' })
+    });
+    assert.equal(response.status, 200);
+    const { ticket, mode } = await response.json();
+    assert.equal(mode, 'qr');
+
+    const qrResponse = await fetch(origin + '/pair/api/qr', {
+      headers: { authorization: `Bearer ${ticket}` }
+    });
+    assert.equal(qrResponse.status, 200);
+    assert.match(qrResponse.headers.get('content-type'), /image\/svg\+xml/);
+    assert.match(await qrResponse.text(), /svg/);
+
+    sockets[0].ev.emit('connection.update', { connection: 'open' });
+    const status = await fetch(origin + '/pair/api/status', {
+      headers: { authorization: `Bearer ${ticket}` }
+    });
+    assert.deepEqual(await status.json(), { status: 'online' });
+  } finally {
+    await app.shutdown();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
