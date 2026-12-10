@@ -316,10 +316,15 @@ export function registerGroupCommands(router, socket, { groupProtectionStore, se
       if (!groupProtectionStore || typeof sessionId !== 'string') {
         throw new Error('Anti-link protection storage is unavailable.');
       }
-      await getGroupContext(socket, chatJid);
+      if (typeof chatJid !== 'string' || !chatJid.endsWith('@g.us')) {
+        throw new Error('Use .antilink inside a WhatsApp group.');
+      }
       const setting = args.trim().toLowerCase() || 'status';
       if (!['off', 'kick', 'warn', 'status'].includes(setting)) {
         throw new Error('Usage: .antilink kick|warn|off|status');
+      }
+      if (setting === 'kick' || setting === 'warn') {
+        await getGroupContext(socket, chatJid);
       }
       if (setting === 'status') {
         const policy = groupProtectionStore.get(sessionId, chatJid);
