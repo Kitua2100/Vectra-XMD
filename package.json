@@ -63,5 +63,8 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "overrides": {
+    "css-what": "8.1.0"
   }
 }
