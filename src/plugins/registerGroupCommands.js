@@ -2,7 +2,9 @@ const MAX_TARGETS = 10;
 const MAX_GROUP_MENTIONS = 1024;
 
 function unwrapMessage(message) {
-  let current = message;
+  // Hosted dispatch supplies a full Baileys WAMessage; legacy callers may
+  // supply the inner proto message directly. Normalize both shapes.
+  let current = message?.message ?? message;
   for (let i = 0; i < 5; i += 1) {
     const wrapped = current?.ephemeralMessage?.message
       ?? current?.viewOnceMessage?.message
