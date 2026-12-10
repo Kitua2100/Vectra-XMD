@@ -30,9 +30,14 @@ async function withApi(fn) {
   });
   try { await fn(request, calls); } finally { await new Promise((resolve, reject) => api.close(err => err ? reject(err) : resolve())); }
 }
-test('binds only to loopback', async () => {
+test('binds only to loopback unless container networking is explicitly enabled', async () => {
+  const { api: blocked } = setup();
+  await assert.rejects(listenLocal(blocked, { host: '0.0.0.0', port: 0 }), /loopback/);
+
   const { api } = setup();
-  await assert.rejects(listenLocal(api, { host: '0.0.0.0', port: 0 }), /loopback/);
+  const address = await listenLocal(api, { host: '0.0.0.0', port: 0, allowContainerNetwork: true });
+  assert.equal(address.address, '0.0.0.0');
+  await new Promise((resolve, reject) => api.close(error => error ? reject(error) : resolve()));
 });
 test('health is available', async () => withApi(async request => {
   const r = await request('/health'); assert.equal(r.status, 200); const body = await r.json();
