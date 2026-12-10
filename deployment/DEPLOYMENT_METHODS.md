@@ -178,7 +178,7 @@ Kubernetes and lightweight k3s are advanced options, not the recommended first d
 
 Use only panels that support a persistent Node.js 24 process, environment variables, persistent writable directories, log access and graceful restarts. The current production entry point binds to loopback and expects a local reverse proxy. If a panel requires a public bind address, do not expose the management API as a workaround; use a reviewed adapter and security review first.
 
-## J. systemd (production Linux service management)
+## Q. systemd (production Linux service management)
 
 systemd is the recommended process manager for the current Ubuntu VPS and Oracle Cloud deployment. It starts the multi-user production entry point, restarts it according to the unit policy, runs it under the dedicated unprivileged vectra account, and provides centralized logs through the system journal.
 
