@@ -1,0 +1,28 @@
+# Never send credentials, private state, or local configuration to the build context.
+.env
+.env.*
+!.env.example
+auth/
+private/
+data/
+session/
+sessions/
+auth_info/
+
+# Local dependencies, VCS data, caches and runtime output.
+node_modules/
+.git/
+.gitignore
+.github/
+*.log
+logs/
+tmp/
+temp/
+coverage/
+.nyc_output/
+
+# Tests and historical backups are not needed in the runtime image.
+tests/
+backups/
+*.bak
+*.backup
