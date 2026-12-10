@@ -28,7 +28,7 @@ export function registerBuiltins(router, { onPreferenceChange } = {}) {
     runtime: 'uptime',
     autoview: 'autostatus', statusview: 'autostatus',
     cal: 'calc',
-    sc: 'script', repoinfo: 'repo', githubstalk: 'githubstalk', ghstalk: 'githubstalk'
+    sc: 'script', githubstalk: 'githubstalk', ghstalk: 'githubstalk'
   };
   const sections = [
     { title: 'GENERAL', commands: ['menu', 'ping', 'alive', 'uptime', 'info', 'repo', 'setprefix'] },
@@ -36,7 +36,7 @@ export function registerBuiltins(router, { onPreferenceChange } = {}) {
     { title: 'SETTINGS', commands: ['mode', 'autoread', 'autostatus', 'alwaysonline', 'autotyping', 'autorecording', 'autoreact', 'anticall'] },
     { title: 'OWNER', commands: ['setowner', 'owner', 'report', 'bug', 'request'] },
     { title: 'UTILITIES', commands: ['calc', 'ebinary', 'dbinary', 'readqr', 'toqr'] },
-    { title: 'GITHUB', commands: ['script', 'githubstalk'] }
+    { title: 'GITHUB', commands: ['repoinfo', 'script', 'githubstalk'] }
   ];
   const smallCaps = value => value.replace(/[a-z]/g, character =>
     'ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘϙʀꜱᴛᴜᴠᴡxʏᴢ'['abcdefghijklmnopqrstuvwxyz'.indexOf(character)] || character
