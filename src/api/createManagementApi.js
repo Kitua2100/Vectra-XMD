@@ -169,9 +169,16 @@ export function createManagementApi({ authStore, accessController, now = () => D
   return server;
 }
 
-/** Deliberately refuses public binds without a separate reviewed deployment design. */
-export async function listenLocal(api, { port = 8787, host = '127.0.0.1' } = {}) {
-  if (host !== '127.0.0.1' && host !== '::1') throw new Error('Management API must bind to loopback');
+/**
+ * Defaults to loopback. A non-loopback bind is permitted only for an explicitly
+ * opted-in container network; the host must still publish the port on loopback
+ * and place a reviewed TLS reverse proxy in front of the pairing routes.
+ */
+export async function listenLocal(api, { port = 8787, host = '127.0.0.1', allowContainerNetwork = false } = {}) {
+  const isLoopback = host === '127.0.0.1' || host === '::1';
+  if (!isLoopback && !(host === '0.0.0.0' && allowContainerNetwork === true)) {
+    throw new Error('Management API must bind to loopback unless explicit container networking is enabled');
+  }
   return new Promise((resolve, reject) => {
     api.once('error', reject);
     api.listen(port, host, () => { api.off('error', reject); resolve(api.address()); });
