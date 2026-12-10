@@ -69,7 +69,9 @@ export function registerBuiltins(router, { onPreferenceChange } = {}) {
     const date = new Intl.DateTimeFormat('en-GB', {
       day: '2-digit', month: '2-digit', year: 'numeric', timeZone: timezone
     }).format(now);
-    const owner = config.OWNER_NUMBER ? '+' + config.OWNER_NUMBER : 'Not set';
+    const owner = config.OWNER_NUMBER
+      ? (String(config.OWNER_NUMBER).startsWith('0') ? String(config.OWNER_NUMBER) : '+' + config.OWNER_NUMBER)
+      : 'Not set';
     const header = [
       '┏━━⟪ *ᴠᴇᴄᴛʀᴀ-xᴍᴅ* ⟫━━⦿',
       '┃ ✗ Theme:- ᴠᴇᴄᴛʀᴀ-xᴍᴅ',
