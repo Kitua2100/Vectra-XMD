@@ -68,10 +68,15 @@ phone number at the pairing URL, confirm the code in WhatsApp, and can test
 their bot with `!ping` in their WhatsApp self-chat. The hosted runtime
 currently supports `!ping` and `!help`.
 
+**Temporary pairing URL:** <https://pair.jamrosea.duckdns.org/pair/>
+
+This DuckDNS hostname is temporary and can be replaced when a permanent domain
+is configured. The URL is the public pairing page; it does not expose the
+private dashboard or management API.
+
 Set `VECTRA_HOSTED_PAIRING=1` on the management process and run it as a
 persistent service. Use [the pairing-only Nginx example](deployment/nginx-pairing.conf.example)
-with your pairing hostname and TLS certificate. Share the resulting
-`https://YOUR_PAIRING_HOST/pair/` URL. The public-facing site serves only
+with your pairing hostname and TLS certificate. The public-facing site serves only
 the pairing page and its endpoints. The dashboard and management API stay on
 loopback. Run a real-account pairing test before sharing the URL.
 
