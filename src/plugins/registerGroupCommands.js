@@ -87,7 +87,7 @@ function formatDate(timestamp) {
   return new Date(Number(timestamp) * 1000).toISOString().replace('T', ' ').replace(/\.\d{3}Z$/, ' UTC');
 }
 
-export function registerGroupCommands(router, socket) {
+export function registerGroupCommands(router, socket, { groupProtectionStore, sessionId } = {}) {
   const groupInfo = async ({ chatJid, reply }) => {
     try {
       if (typeof chatJid !== 'string' || !chatJid.endsWith('@g.us')) throw new Error('Use .gpinfo inside a WhatsApp group.');
@@ -308,6 +308,35 @@ export function registerGroupCommands(router, socket) {
       await reply('Group name updated.');
     } catch (error) {
       await reply(error.message || 'Unable to update the group name.');
+    }
+  });
+
+  router.register('antilink', async ({ chatJid, args, reply }) => {
+    try {
+      if (!groupProtectionStore || typeof sessionId !== 'string') {
+        throw new Error('Anti-link protection storage is unavailable.');
+      }
+      await getGroupContext(socket, chatJid);
+      const setting = args.trim().toLowerCase() || 'status';
+      if (!['off', 'kick', 'warn', 'status'].includes(setting)) {
+        throw new Error('Usage: .antilink kick|warn|off|status');
+      }
+      if (setting === 'status') {
+        const policy = groupProtectionStore.get(sessionId, chatJid);
+        const warningCount = Object.values(policy.warnings).reduce((total, count) => total + count, 0);
+        await reply('*ANTI-LINK PROTECTION*\nMode: ' + policy.mode.toUpperCase() +
+          '\nScope: All external links' +
+          '\nWarnings tracked: ' + warningCount +
+          (policy.mode === 'warn' ? '\nThird warning results in removal.' : ''));
+        return;
+      }
+      await groupProtectionStore.setMode(sessionId, chatJid, setting);
+      await reply('✅ Anti-link protection is now *' + setting.toUpperCase() +
+        '* for this group. All external links are ' +
+        (setting === 'off' ? 'allowed.' : 'blocked.') +
+        (setting === 'warn' ? ' Three warnings result in removal.' : ''));
+    } catch (error) {
+      await reply(error.message || 'Unable to update anti-link protection.');
     }
   });
 
