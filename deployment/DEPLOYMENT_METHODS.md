@@ -6,14 +6,17 @@ This guide separates deployment methods that are documented and usable today fro
 
 | Method | Status | Recommended use | Notes |
 |---|---|---|---|
-| Ubuntu VPS + systemd | Documented | Production self-hosting | Preferred for the current multi-user service. |
-| Oracle Cloud Ubuntu | Documented | Current reference deployment | Follow the Ubuntu/systemd runbook; never expose port 8787. |
-| Termux (Android) | Local workflow documented | Development and personal testing | Android may suspend processes; not a reliable public host. |
-| PM2 | Legacy process script exists | Legacy single-process bot only | npm start does not start the new multi-user service. |
-| Docker / Compose | Planned, not validated | Future portable deployment | Requires a reviewed image, volumes, health checks and proxy design. |
-| Heroku | Blocked for live sessions / not certified | Future adapter after storage and process architecture changes | Dyno filesystem is ephemeral; current runtime stores credentials and private state on local disk and binds to loopback. |
-| Render / Railway / Koyeb | Experimental, not certified | Evaluation only | Persistent storage and long-running process support must be verified. |
-| Generic Node.js panels | Conditional / unverified | Advanced users | Must support Node.js 24, persistent storage and long-running workers. |
+| Termux (Android) | Local workflow documented | Android phone hosting, development and personal testing | Android may suspend processes; not a reliable public host. |
+| Ubuntu VPS | Documented | General Linux production hosting | Preferred self-hosted environment for the multi-user service. |
+| Oracle Cloud Ubuntu | Documented | Our current primary production deployment | Follow the Ubuntu/systemd runbook; never expose port 8787. |
+| Docker / Compose | Planned, not validated | Portable container deployment | Requires a reviewed image, persistent volumes, health checks and proxy design. |
+| Render | Evaluation only, not certified | Managed cloud hosting | Verify persistent disk, always-on worker availability, outbound connectivity and restart recovery. |
+| Railway | Evaluation only, not certified | Managed deployment | Verify persistent volumes, service lifecycle, networking and recovery before live sessions. |
+| Koyeb | Evaluation only, not certified | Alternative managed cloud hosting | Verify persistent storage, worker availability, outbound connectivity and recovery. |
+| Node.js hosting panels | Conditional / unverified | Panel-based Node.js hosting | Must support Node.js 24, persistent storage, environment variables and long-running workers. |
+| PM2 | Legacy process script exists | Linux process management | Current npm start targets legacy index.js; a dedicated multi-user ecosystem config is required. |
+| systemd | Documented and recommended | Production Linux service management | Current recommended manager for the Oracle/Ubuntu multi-user service. |
+| Heroku | Blocked for live sessions / not certified | Future managed deployment after architecture changes | Dyno filesystem is ephemeral; current runtime stores credentials and private state on local disk and binds to loopback. |
 
 Do not label an untested provider officially supported. Update this matrix only after clean deployment, live pairing, restart recovery, isolation and backup/restore tests.
 
@@ -71,9 +74,9 @@ Container deployment is not yet certified. Do not use an improvised Dockerfile i
 - Graceful SIGTERM handling and documented backup/restore.
 - A reviewed networking design. The current production entry point binds to loopback; container port publishing must not be assumed to work without an explicit secure listener/proxy design.
 
-## E. Managed PaaS (Render, Railway, Koyeb)
+## E. Render (managed cloud hosting)
 
-These are evaluation targets, not verified deployment recipes. Before supporting a provider, validate:
+Render is an evaluation target, not a verified deployment recipe. Before supporting it, validate:
 
 1. A continuously running service is permitted for the intended account and plan.
 2. Persistent disk is available for both private data directories.
@@ -85,7 +88,15 @@ These are evaluation targets, not verified deployment recipes. Before supporting
 
 Never deploy a live WhatsApp account to an ephemeral filesystem. Do not put credentials in build-time variables or source control.
 
-## F. Heroku
+## F. Railway (managed deployment)
+
+Railway is an evaluation target, not a verified deployment recipe. Validate persistent volumes for both auth/ and private/, always-on worker behavior, outbound WhatsApp connectivity, graceful shutdown, HTTPS pairing-only routing, encrypted backups and restore. Do not assume a default service filesystem is durable.
+
+## G. Koyeb (alternative managed hosting)
+
+Koyeb is an evaluation target, not a verified deployment recipe. Validate persistent storage, long-running worker availability, outbound WhatsApp connectivity, graceful shutdown, HTTPS pairing-only routing, encrypted backups and restore. Do not deploy live sessions until credentials and private state survive replacement and restart tests.
+
+## H. Heroku
 
 Heroku is a valid deployment target to evaluate, but the current Vectra-XMD multi-user runtime is **not ready for a safe live-session deployment on Heroku**.
 
@@ -118,9 +129,15 @@ Heroku platform references:
 - [Heroku dyno filesystem behavior](https://devcenter.heroku.com/articles/dyno-isolation)
 - [How Heroku works](https://devcenter.heroku.com/articles/how-heroku-works)
 
-## G. Generic Node.js hosting panels
+## I. Generic Node.js hosting panels
 
 Use only panels that support a persistent Node.js 24 process, environment variables, persistent writable directories, log access and graceful restarts. The current production entry point binds to loopback and expects a local reverse proxy. If a panel requires a public bind address, do not expose the management API as a workaround; use a reviewed adapter and security review first.
+
+## J. systemd (production Linux service management)
+
+systemd is the recommended process manager for the current Ubuntu VPS and Oracle Cloud deployment. It starts the multi-user production entry point, restarts it according to the unit policy, runs it under the dedicated unprivileged vectra account, and provides centralized logs through the system journal.
+
+Use the maintained unit template at [vectra.service.example](vectra.service.example) and the full [production deployment guide](PRODUCTION_DEPLOYMENT.md). Keep the service bound to 127.0.0.1:8787; expose only the reviewed pairing routes through the reverse proxy. Do not run the same instance under systemd and PM2 simultaneously.
 
 ## Release checklist for every new host
 
