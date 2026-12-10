@@ -3,6 +3,7 @@ import { HostedPairing } from './HostedPairing.js';
 import { attachHostedCommands } from '../plugins/attachHostedCommands.js';
 import AuditLog from '../core/AuditLog.js';
 import HostedPreferencesStore from '../core/HostedPreferencesStore.js';
+import GroupProtectionStore from '../core/GroupProtectionStore.js';
 import SessionManager from '../core/SessionManager.js';
 import OwnershipStore from '../core/OwnershipStore.js';
 import UserAuthStore from '../core/UserAuthStore.js';
@@ -34,6 +35,9 @@ export async function createMultiUserApp({
   const hostedPreferences = await new HostedPreferencesStore({
     filePath: path.join(privateDir, 'hosted-preferences.json')
   }).load();
+  const groupProtectionStore = await new GroupProtectionStore({
+    filePath: path.join(privateDir, 'group-protection.json')
+  }).load();
   const createSocket = socketFactory ?? new SocketFactory({
     authStore: new (await import('../whatsapp/AuthStore.js')).default({ baseDir: authDir })
   }).asFactory();
@@ -49,6 +53,7 @@ export async function createMultiUserApp({
       // runtime. Never load the legacy process-wide plugin pipeline here.
       attachHostedCommands(accessController, id, socket, hostedPreferences.get(id), {
         principalId,
+        groupProtectionStore,
         hostedSession: id.startsWith('hosted_') && principalId === id,
         onPreferenceChange: (key, value) => hostedPreferences.set(id, key, value)
       });
@@ -64,7 +69,7 @@ export async function createMultiUserApp({
   const api = createManagementApi({ authStore: userAuthStore, accessController, auditLog, hostedPairing });
   let listening = false;
   return {
-    ownershipStore, userAuthStore, hostedPreferences, sessionManager, connectionManager,
+    ownershipStore, userAuthStore, hostedPreferences, groupProtectionStore, sessionManager, connectionManager,
     pairingManager, accessController, reconnectionSupervisor, auditLog, api,
     async listen(options) {
       if (listening) throw new Error('Management API already listening');
