@@ -11,6 +11,7 @@ This guide separates deployment methods that are documented and usable today fro
 | Termux (Android) | Local workflow documented | Development and personal testing | Android may suspend processes; not a reliable public host. |
 | PM2 | Legacy process script exists | Legacy single-process bot only | npm start does not start the new multi-user service. |
 | Docker / Compose | Planned, not validated | Future portable deployment | Requires a reviewed image, volumes, health checks and proxy design. |
+| Heroku | Blocked for live sessions / not certified | Future adapter after storage and process architecture changes | Dyno filesystem is ephemeral; current runtime stores credentials and private state on local disk and binds to loopback. |
 | Render / Railway / Koyeb | Experimental, not certified | Evaluation only | Persistent storage and long-running process support must be verified. |
 | Generic Node.js panels | Conditional / unverified | Advanced users | Must support Node.js 24, persistent storage and long-running workers. |
 
@@ -84,7 +85,40 @@ These are evaluation targets, not verified deployment recipes. Before supporting
 
 Never deploy a live WhatsApp account to an ephemeral filesystem. Do not put credentials in build-time variables or source control.
 
-## F. Generic Node.js hosting panels
+## F. Heroku
+
+Heroku is a valid deployment target to evaluate, but the current Vectra-XMD multi-user runtime is **not ready for a safe live-session deployment on Heroku**.
+
+Heroku dynos have ephemeral filesystems. Files written by a running dyno are discarded when it restarts or is replaced, and separate dynos do not share local files. Vectra currently stores WhatsApp credentials and private account/session metadata under local auth/ and private/ directories. A deploy using the current implementation could therefore lose linked WhatsApp sessions during dyno cycling or release replacement. Heroku also expects a web process to listen on the port supplied by its PORT environment variable, whereas the current production entry point binds to 127.0.0.1:8787 behind a separately managed reverse proxy.
+
+Before enabling Heroku for real users, implement and test all of the following:
+
+1. A durable AuthStore adapter that stores Baileys multi-file credentials and key updates in durable external storage (for example encrypted object storage), with atomic writes, concurrency control and safe recovery.
+2. Durable shared ownership, user, preferences and audit state. Use a managed database rather than local JSON files.
+3. A single-session-owner/worker design or distributed coordination so two dynos cannot open the same WhatsApp session simultaneously.
+4. Separate Heroku web and worker process types. The web process must bind to 0.0.0.0:$PORT and expose only the reviewed HTTPS pairing interface; the worker owns WhatsApp sockets and must not serve public management routes.
+5. Secret management through Heroku config vars, encrypted external backups, restore tests, and graceful SIGTERM handling.
+6. Live tests for pairing, credential updates, dyno restart/cycling, deploy/release replacement, failover, user isolation and backup restoration.
+
+Do not attempt to solve the storage issue by putting auth/ or private/ in the slug, committing credentials, or relying on a dyno's writable filesystem. Do not scale multiple workers until session ownership is coordinated.
+
+After the architecture work is complete, the deployment workflow will use the Heroku CLI or GitHub integration, a reviewed Procfile with explicit web/worker process types, config vars, and a verified external storage service. The commands below are only a generic Heroku CLI workflow and are **not a deploy recipe for the current Vectra runtime**:
+
+    heroku login
+    heroku create YOUR_APP_NAME
+    heroku buildpacks:set heroku/nodejs -a YOUR_APP_NAME
+    heroku config:set NODE_ENV=production -a YOUR_APP_NAME
+    git push heroku YOUR_BRANCH:main
+    heroku logs --tail -a YOUR_APP_NAME
+
+Do not run this generic sequence against the current repository as a live WhatsApp deployment. It is included to document the platform workflow only; the required Procfile, PORT listener, durable storage adapter and worker coordination have not yet been implemented or validated.
+
+Heroku platform references:
+- [Preparing a codebase for Heroku deployment](https://devcenter.heroku.com/articles/preparing-a-codebase-for-heroku-deployment)
+- [Heroku dyno filesystem behavior](https://devcenter.heroku.com/articles/dyno-isolation)
+- [How Heroku works](https://devcenter.heroku.com/articles/how-heroku-works)
+
+## G. Generic Node.js hosting panels
 
 Use only panels that support a persistent Node.js 24 process, environment variables, persistent writable directories, log access and graceful restarts. The current production entry point binds to loopback and expects a local reverse proxy. If a panel requires a public bind address, do not expose the management API as a workaround; use a reviewed adapter and security review first.
 
