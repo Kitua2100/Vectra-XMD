@@ -6,6 +6,7 @@ on:
       - main
       - development/multi-user
       - feature/restore-session-commands
+      - feature/docker-persistent-runtime
       - 'fix/**'
   pull_request:
     branches:
@@ -18,17 +19,17 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 24.22.3
           cache: npm
-      - name: Install locked dependencies
-        run: npm ci
-      - name: Run complete automated test suite
-        run: |
-          node --test --test-concurrency=1 tests/*.test.js
+      - run: npm ci
+      - name: Unit and integration tests
+        run: node --test --test-concurrency=1 tests/*.test.js
+      - name: Build container
+        run: docker build --pull -t vectra-xmd:ci .
+      - name: Verify persistent container restart
+        run: bash scripts/docker-persistence-smoke.sh
