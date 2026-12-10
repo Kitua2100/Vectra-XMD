@@ -32,7 +32,7 @@ code, pairing code, QR image, or session files to anyone.
 
 ## Deployment
 
-For the hosted pairing deployment, service hardening, backups, TLS/Nginx setup, validation gates, and rollback steps, follow [the production deployment runbook](deployment/PRODUCTION_DEPLOYMENT.md). Do not expose the management listener directly to the internet.
+For the hosted pairing deployment, service hardening, backups, TLS/Nginx setup, validation gates, and rollback steps, follow [the production deployment runbook](deployment/PRODUCTION_DEPLOYMENT.md). For portable container deployment, use the [Docker deployment guide](deployment/DOCKER_DEPLOYMENT.md). Do not expose the management listener directly to the internet.
 
 ## Start the management service
 
