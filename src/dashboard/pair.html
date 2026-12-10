@@ -10,18 +10,27 @@
 <body>
   <main>
     <p class="brand">Vectra-XMD</p>
-    <h1>Pair WhatsApp</h1>
+    <h1>Connect WhatsApp</h1>
+    <p>Choose how you want to link your WhatsApp account.</p>
     <form id="pair">
-      <label for="phone">WhatsApp number with country code</label>
-      <input id="phone" type="tel" autocomplete="tel" maxlength="24" placeholder="+254 712 345 678" required>
-      <button type="submit">Get pairing code</button>
+      <label for="method">Pairing method</label>
+      <select id="method">
+        <option value="code">Phone-number pairing code</option>
+        <option value="qr">Scan QR code</option>
+      </select>
+      <div id="phone-field">
+        <label for="phone">WhatsApp number with country code</label>
+        <input id="phone" type="tel" autocomplete="tel" maxlength="24" placeholder="+254 712 345 678" required>
+      </div>
+      <button type="submit">Start pairing</button>
     </form>
     <section id="instructions" hidden>
-      <p>Your pairing code</p>
+      <p id="instruction-title">Complete pairing in WhatsApp</p>
       <output id="code"></output>
-      <p>In WhatsApp, open <strong>Linked devices → Link a device → Link with phone number instead</strong> and enter this code. Keep this page open while WhatsApp connects.</p>
+      <img id="qr" alt="WhatsApp linking QR code" hidden>
+      <p id="instruction-text"></p>
     </section>
-    <p id="status" role="status"></p>
+    <p id="status" role="status" aria-live="polite"></p>
   </main>
 </body>
 </html>
