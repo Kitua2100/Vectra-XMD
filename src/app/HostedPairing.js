@@ -12,11 +12,12 @@ function unavailable(message, status = 503) {
 }
 
 export class HostedPairing {
-  constructor({ access, authDir, now = Date.now, logger = console }) {
+  constructor({ access, authDir, now = Date.now, logger = console, qrWaitMs = 15_000 }) {
     this.access = access;
     this.authDir = authDir;
     this.now = now;
     this.logger = logger;
+    this.qrWaitMs = qrWaitMs;
     this.requests = new Map();
     this.attempts = [];
   }
@@ -54,13 +55,19 @@ export class HostedPairing {
     return results;
   }
 
-  async start(phone) {
-    let number;
-    try {
-      number = this.access.pairing.normalizePhoneNumber(phone);
-    } catch {
-      throw unavailable('Enter a valid WhatsApp number with its country code.', 400);
+  async start(mode = 'code', phone) {
+    if (!['code', 'qr'].includes(mode)) {
+      throw unavailable('Choose QR code or phone-number pairing.', 400);
     }
+    let number;
+    if (mode === 'code') {
+      try {
+        number = this.access.pairing.normalizePhoneNumber(phone);
+      } catch {
+        throw unavailable('Enter a valid WhatsApp number with its country code.', 400);
+      }
+    }
+
     const now = this.now();
     this.attempts = this.attempts.filter(time => time > now - attemptWindow);
     if (this.attempts.length >= maxAttempts) {
@@ -79,18 +86,37 @@ export class HostedPairing {
       await this.access.provisionOwner(id, id);
       assigned = true;
       await this.access.connect(id, id);
-      const { code } = await this.access.requestPairingCode(id, id, number);
+      let result = {};
+      if (mode === 'code') {
+        const pairing = await this.access.requestPairingCode(id, id, number);
+        result.code = pairing.code;
+      } else {
+        const deadline = this.now() + this.qrWaitMs;
+        let qr = this.access.getQR(id, id);
+        while (!qr && this.now() < deadline) {
+          await new Promise(resolve => setTimeout(resolve, 100));
+          qr = this.access.getQR(id, id);
+        }
+        if (!qr) throw unavailable('WhatsApp did not provide a QR code in time. Try again.', 503);
+      }
       const timer = setTimeout(() => {
-        this.expire(ticket).catch(() => console.error('Hosted pairing cleanup failed'));
+        this.expire(ticket).catch(() => this.logger.error?.('Hosted pairing cleanup failed'));
       }, codeLifetime);
       timer.unref();
-      this.requests.set(ticket, { id, timer, expiresAt: this.now() + codeLifetime });
-      return { ticket, code, expiresIn: codeLifetime };
-    } catch {
+      this.requests.set(ticket, { id, timer, expiresAt: this.now() + codeLifetime, mode });
+      return { ticket, mode, ...result, expiresIn: codeLifetime };
+    } catch (error) {
       if (assigned) await this.release(id);
       else this.access.sessions.removeSession(id);
-      throw unavailable('Could not get a pairing code. Try again shortly.');
+      if (error.status) throw error;
+      throw unavailable('Could not start pairing. Try again shortly.');
     }
+  }
+
+  qr(ticket) {
+    const request = this.requests.get(ticket);
+    if (!request || request.expiresAt <= this.now() || request.mode !== 'qr') return null;
+    return this.access.getQR(request.id, request.id);
   }
 
   status(ticket) {
