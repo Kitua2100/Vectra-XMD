@@ -30,9 +30,15 @@ async function withApi(fn) {
   });
   try { await fn(request, calls); } finally { await new Promise((resolve, reject) => api.close(err => err ? reject(err) : resolve())); }
 }
-test('binds only to loopback', async () => {
+test('binds only to loopback by default', async () => {
   const { api } = setup();
-  await assert.rejects(listenLocal(api, { host: '0.0.0.0', port: 0 }), /loopback/);
+  await assert.rejects(listenLocal(api, { host: '0.0.0.0', port: 0 }), /container binding is explicitly enabled/);
+});
+test('allows wildcard bind only with explicit container opt-in', async () => {
+  const { api } = setup();
+  const address = await listenLocal(api, { host: '0.0.0.0', port: 0, allowContainerBind: true });
+  assert.equal(address.address, '0.0.0.0');
+  await new Promise((resolve, reject) => api.close(error => error ? reject(error) : resolve()));
 });
 test('health is available', async () => withApi(async request => {
   const r = await request('/health'); assert.equal(r.status, 200); const body = await r.json();
