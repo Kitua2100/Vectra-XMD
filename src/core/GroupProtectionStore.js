@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 const SESSION_ID = /^[a-zA-Z0-9_-]{1,64}$/;
-const GROUP_JID = /^[0-9]{5,30}-[0-9]{5,30}@g\.us$/;
+const GROUP_JID = /^[0-9]{5,40}(?:-[0-9]{5,30})?@g\.us$/;
 const USER_JID = /^[0-9]{5,30}@(s\.whatsapp\.net|lid)$/;
 const MODES = ['off', 'kick', 'warn'];
 const MAX_GROUPS_PER_SESSION = 500;
