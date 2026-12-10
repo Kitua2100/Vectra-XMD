@@ -1,28 +1,30 @@
-FROM node:20-bookworm
+# Vectra-XMD multi-user production container.
+# Credentials and private account state are mounted at runtime, never copied into this image.
+FROM node:24-bookworm-slim
 
-# Install system dependencies
-RUN apt-get update && \
-    apt-get install -y \
-      ffmpeg \
-      imagemagick \
-      webp && \
-    apt-get upgrade -y && \
-    rm -rf /var/lib/apt/lists/*
+ENV NODE_ENV=production \
+    HOME=/tmp \
+    VECTRA_PORT=8787
 
-# Set working directory
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates ffmpeg imagemagick webp \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
-# Copy package.json only
-COPY package.json ./
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev \
+    && npm cache clean --force
 
-# Install dependencies
-RUN npm install && npm install -g qrcode-terminal pm2
+COPY --chown=node:node . .
 
-# Copy the rest of the app
-COPY . .
+RUN mkdir -p /app/auth /app/private \
+    && chown node:node /app/auth /app/private
 
-# Expose app port
-EXPOSE 3000
+USER node
 
-# Start the app
-CMD ["npm", "start"]
+EXPOSE 8787
+
+STOPSIGNAL SIGTERM
+
+CMD ["node", "src/app/runProductionLocal.js"]
