@@ -49,8 +49,8 @@ test('alive and menu report live runtime and registered commands', async () => {
   const { router } = setup();
   assert.match(await run(router, '.alive'), /Vectra-XMD is online/);
   const menu = await run(router, '.menu');
-  assert.match(menu, /\.menu/);
-  assert.match(menu, /\.cal/);
+  assert.match(menu, /\\|  ᴍᴇɴᴜ/);
+  assert.match(menu, /\\|  ᴄᴀʟᴄ/);
 });
 
 test('.repo displays the project repository and configured WhatsApp support link', async () => {
