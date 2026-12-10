@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registerBuiltins } from '../src/plugins/registerBuiltins.js';
 
-test('help, menu and commands display each command on its own line', async () => {
+test('help, menu and commands display a categorized list without disabled or duplicate aliases', async () => {
   const handlers = new Map();
   const router = {
     prefix: '.',
@@ -26,10 +26,11 @@ test('help, menu and commands display each command on its own line', async () =>
       reply: async message => { output = message; }
     });
 
-    assert.match(output, /\*VECTRA-XMD COMMANDS\*/);
-    assert.match(output, /• \.ping\n• \.join\n• \.exit/);
+    assert.match(output, /┏━━⟪ \*ᴠᴇᴄᴛʀᴀ-xᴍᴅ\* ⟫━━⦿/);
+    assert.match(output, /\*ɢᴇɴᴇʀᴀʟ\*/);
+    assert.match(output, /\|  ᴘɪɴɢ/);
+    assert.match(output, /\*ɢʀᴏᴜᴘ\*/);
+    assert.match(output, /\|  ᴊᴏɪɴ\n \|  ᴇxɪᴛ/);
     assert.doesNotMatch(output, /disabled-command/);
-    // Only horizontal whitespace should count as same-line spacing.
-    assert.doesNotMatch(output, /\.ping[ \t]+•[ \t]+\.join/);
   }
 });

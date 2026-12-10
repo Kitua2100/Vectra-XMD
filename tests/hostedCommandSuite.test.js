@@ -33,9 +33,12 @@ test('hosted utility commands reply to self-chat and expose registered commands'
   const { sent, sendCommand } = makeHarness();
   await sendCommand('.help');
   assert.equal(sent.length, 1);
-  for (const name of ['ping', 'help', 'menu', 'commands', 'alive', 'uptime', 'runtime', 'info', 'setprefix', 'gpinfo', 'tagall', 'hidetag', 'promote', 'demote', 'kick', 'setdesc', 'setgroupname']) {
-    assert.ok(sent[0][1].text.includes(`.${name}`), `help should list .${name}`);
+  for (const name of ['ᴘɪɴɢ', 'ᴍᴇɴᴜ', 'ᴀʟɪᴠᴇ', 'ᴜᴘᴛɪᴍᴇ', 'ɪɴꜰᴏ', 'ꜱᴇᴛᴘʀᴇꜰɪx', 'ɢᴘɪɴꜰᴏ', 'ᴛᴀɢᴀʟʟ', 'ʜɪᴅᴇᴛᴀɢ', 'ᴘʀᴏᴍᴏᴛᴇ', 'ᴅᴇᴍᴏᴛᴇ', 'ᴋɪᴄᴋ', 'ꜱᴇᴛᴅᴇꜱᴄ', 'ꜱᴇᴛɢʀᴏᴜᴘɴᴀᴍᴇ']) {
+    assert.ok(sent[0][1].text.includes(`|  ${name}`), `menu should list ${name}`);
   }
+  assert.equal(sent[0][1].text.includes('|  ʜᴇʟᴘ'), false);
+  assert.equal(sent[0][1].text.includes('|  ᴄᴏᴍᴍᴀɴᴅꜱ'), false);
+  assert.equal(sent[0][1].text.includes('|  ʀᴜɴᴛɪᴍᴇ'), false);
   await sendCommand('.alive');
   assert.match(sent[1][1].text, /Vectra-XMD is online/);
   assert.match(sent[1][1].text, /Uptime:/);

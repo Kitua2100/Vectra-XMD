@@ -1,4 +1,5 @@
 import config from '../../config.cjs';
+import os from 'node:os';
 
 /** Safe, explicitly registered commands available to hosted sessions. */
 export function registerBuiltins(router, { onPreferenceChange } = {}) {
@@ -19,15 +20,80 @@ export function registerBuiltins(router, { onPreferenceChange } = {}) {
     return reply('Pong!');
   });
 
-  const help = async ({ principal, sessionId, reply }) => {
-    const commands = router.list(principal, sessionId)
-      .filter(command => command.enabled)
-      .map(command => `• ${prefix()}${command.name}`);
-    return reply(`*VECTRA-XMD COMMANDS*
-${commands.join('\n')}
-
-Group commands must be sent by the linked account in the target group. Vectra must be a group admin for moderation and tagging commands.`);
+  const aliases = {
+    help: 'menu', commands: 'menu',
+    ginfo: 'gpinfo', groupinfo: 'gpinfo',
+    admin: 'promote', unadmin: 'demote', remove: 'kick',
+    grouplink: 'linkgc',
+    runtime: 'uptime',
+    autoview: 'autostatus', statusview: 'autostatus',
+    cal: 'calc',
+    sc: 'script', githubstalk: 'githubstalk', ghstalk: 'githubstalk'
   };
+  const sections = [
+    { title: 'GENERAL', commands: ['menu', 'ping', 'alive', 'uptime', 'info', 'repo', 'setprefix'] },
+    { title: 'GROUP', commands: ['gpinfo', 'tagall', 'hidetag', 'promote', 'demote', 'kick', 'linkgc', 'invite', 'add', 'join', 'exit', 'revoke', 'setdesc', 'setgroupname', 'group', 'antilink'] },
+    { title: 'SETTINGS', commands: ['mode', 'autoread', 'autostatus', 'alwaysonline', 'autotyping', 'autorecording', 'autoreact', 'anticall'] },
+    { title: 'OWNER', commands: ['setowner', 'owner', 'report', 'bug', 'request'] },
+    { title: 'UTILITIES', commands: ['calc', 'ebinary', 'dbinary', 'readqr', 'toqr'] },
+    { title: 'GITHUB', commands: ['repoinfo', 'script', 'githubstalk'] }
+  ];
+  const smallCaps = value => value.replace(/[a-z]/g, character =>
+    'ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘϙʀꜱᴛᴜᴠᴡxʏᴢ'['abcdefghijklmnopqrstuvwxyz'.indexOf(character)] || character
+  );
+  const formatUptime = () => {
+    const total = Math.floor(process.uptime());
+    const days = Math.floor(total / 86400);
+    const hours = Math.floor((total % 86400) / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    const seconds = total % 60;
+    return [days ? days + ' d' : '', hours ? hours + ' h' : '',
+      minutes ? minutes + ' m' : '', seconds + ' s'].filter(Boolean).join(', ');
+  };
+  const formatMenu = available => {
+    const names = new Set(available.filter(command => command.enabled)
+      .map(command => aliases[command.name] || command.name));
+    const visibleSections = sections.map(section => ({
+      title: section.title,
+      commands: section.commands.filter(name => names.has(name))
+    })).filter(section => section.commands.length);
+    const commandCount = new Set(visibleSections.flatMap(section => section.commands)).size;
+    const memory = process.memoryUsage().rss / (1024 ** 3);
+    const totalMemory = os.totalmem() / (1024 ** 3);
+    const timezone = process.env.VECTRA_TIMEZONE || 'Africa/Nairobi';
+    const now = new Date();
+    const time = new Intl.DateTimeFormat('en-US', {
+      hour: 'numeric', minute: '2-digit', second: '2-digit',
+      hour12: true, timeZone: timezone
+    }).format(now).toLowerCase();
+    const date = new Intl.DateTimeFormat('en-GB', {
+      day: '2-digit', month: '2-digit', year: 'numeric', timeZone: timezone
+    }).format(now);
+    const owner = config.OWNER_NUMBER
+      ? (String(config.OWNER_NUMBER).startsWith('0') ? String(config.OWNER_NUMBER) : '+' + config.OWNER_NUMBER)
+      : 'Not set';
+    const header = [
+      '┏━━⟪ *ᴠᴇᴄᴛʀᴀ-xᴍᴅ* ⟫━━⦿',
+      '┃ ✗ Theme:- ᴠᴇᴄᴛʀᴀ-xᴍᴅ',
+      '┃ ✗ Owner:- ' + owner,
+      '┃ ✗ Commands:- ' + commandCount,
+      '┃ ✗ Uptime:- ' + formatUptime(),
+      '┃ ✗ Mem:- ' + memory.toFixed(2) + ' GB/' + totalMemory.toFixed(2) + ' GB',
+      '┃ ✗ Time:- ' + time,
+      '┃ ✗ Date:- ' + date,
+      '┗━━━━━━━━━━━━━━━⦿'
+    ];
+    const body = visibleSections.map(section => [
+      '┌──『 *' + smallCaps(section.title.toLowerCase()) + '* 』──❖',
+      '',
+      ...section.commands.map(name => ' |  ' + smallCaps(name)),
+      '',
+      '└──────────────◉'
+    ].join('\n'));
+    return [...header, '', ...body, '', 'ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴠᴇᴄᴛʀᴀ-xᴍᴅ'].join('\n');
+  };
+  const help = async ({ principal, sessionId, reply }) =>
+    reply(formatMenu(router.list(principal, sessionId)));
   router.register('help', help);
   router.register('menu', help);
   router.register('commands', help);
