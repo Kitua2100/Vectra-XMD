@@ -91,4 +91,4 @@ jobs:
             fi
             sleep 2
           done
-          test "$(cat "$RUNNER_TEMP/vectra-private/persistence-check.txt")" = "vectra-docker-persistence-check"
+          test "$(docker exec vectra-docker-ci cat /app/private/persistence-check.txt)" = "vectra-docker-persistence-check"
