@@ -41,8 +41,18 @@ export function createManagementApi({ authStore, accessController, now = () => D
       if (hostedPairing && path === '/pair/api/start' && req.method === 'POST') {
         if (!req.headers.origin || !/^application\/json(?:;|$)/i.test(req.headers['content-type'] ?? '')) return send(res, 403, { error: 'Open the pairing page to request a code.' });
         const body = await readBody(req);
-        try { return send(res, 200, await hostedPairing.start(body?.phoneNumber)); }
+        try { return send(res, 200, await hostedPairing.start(body?.mode ?? 'code', body?.phoneNumber)); }
         catch (error) { if ([400, 429, 503].includes(error.status)) return send(res, error.status, { error: error.message }); throw error; }
+      }
+      if (hostedPairing && path === '/pair/api/qr' && req.method === 'GET') {
+        const ticket = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization || '')?.[1];
+        if (!ticket) return send(res, 401, { error: 'Pairing request required.' });
+        const qr = hostedPairing.qr(ticket);
+        if (!qr) return send(res, 404, { error: 'QR code is not available.' });
+        const { default: QRCode } = await import('qrcode');
+        const svg = await QRCode.toString(qr, { type: 'svg', margin: 2, width: 300 });
+        res.writeHead(200, { 'content-type': 'image/svg+xml', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox" });
+        return res.end(svg);
       }
       if (hostedPairing && path === '/pair/api/status' && req.method === 'GET') {
         const ticket = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization || '')?.[1];
@@ -53,7 +63,7 @@ export function createManagementApi({ authStore, accessController, now = () => D
         const file = path.endsWith('.js') ? 'pair.js' : path.endsWith('.css') ? 'pair.css' : 'pair.html';
         const content = await readFile(new URL(file, dashboardDir));
         const type = file.endsWith('.js') ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : 'text/html';
-        res.writeHead(200, { 'content-type': type + '; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'", 'x-frame-options': 'DENY' });
+        res.writeHead(200, { 'content-type': type + '; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'", 'x-frame-options': 'DENY' });
         return res.end(content);
       }
       if (req.method === 'GET' && ['/dashboard', '/dashboard/', '/dashboard/app.js', '/dashboard/style.css'].includes(path)) {
