@@ -9,7 +9,7 @@ This guide separates deployment methods that are documented and usable today fro
 | Termux (Android) | Local workflow documented | Android phone hosting, development and personal testing | Android may suspend processes; not a reliable public host. |
 | Ubuntu VPS | Documented | General Linux production hosting | Preferred self-hosted environment for the multi-user service. |
 | Oracle Cloud Ubuntu | Documented | Our current primary production deployment | Follow the Ubuntu/systemd runbook; never expose port 8787. |
-| Docker / Compose | CI passed; Oracle isolated validation pending | Portable container deployment | PR #43 builds and smoke-tests the hardened multi-user image. Live pairing, restart recovery and backup/restore remain operator gates. |
+| Docker / Compose | Image build and isolated Oracle restart-persistence test passed; live pairing and backup/restore pending | Portable container deployment | Current `main` uses `Dockerfile` and `compose.yaml`; the isolated test verified login, ownership recovery and auth-volume persistence after restart. |
 | Render | Evaluation candidate; not live-session certified | Managed cloud hosting | Paid persistent disks support one service instance only; use a single session-owning worker and test disk permissions, redeploy downtime and recovery. |
 | Railway | Evaluation candidate; not live-session certified | Managed deployment | Volumes persist but prevent replicas and cause redeploy downtime; verify non-root volume permissions before considering live sessions. |
 | Koyeb | Evaluation only; volume feature is preview | Alternative managed cloud hosting | Volumes are currently preview, limited to 1–10 GB and one service instance; region and recovery constraints must be tested. |
@@ -69,13 +69,13 @@ The package's start, stop and restart scripts currently target the legacy index.
 
 For the current multi-user service, prefer the supplied systemd unit. If an operator deliberately chooses PM2, create and review a dedicated ecosystem configuration for src/app/runProductionLocal.js, configure the same environment and private directories as systemd, and run PM2 as the unprivileged vectra account. Do not run both systemd and PM2 for the same instance.
 
-## D. Docker / Compose (CI validated; Oracle validation pending)
+## D. Docker / Compose (CI and Oracle isolated restart-persistence test passed)
 
-The Docker implementation in PR #43 now passes the complete GitHub Actions workflow: Node tests, Compose validation, production image build, and isolated container startup/persistent-mount/restart smoke tests.
+The Docker implementation now on `main` passes its GitHub Actions checks. An isolated Oracle Cloud run also passed container health, test-user login, session-ownership recovery, and authentication-volume persistence after a container restart. This does not yet certify live WhatsApp pairing or backup restoration.
 
 This is CI validation, not live WhatsApp certification. Oracle staging must still verify host bind-mount permissions, dashboard provisioning, QR and phone-number pairing with a test account, controlled restart recovery, user isolation, and encrypted backup/restore. Keep the existing systemd production service and its auth/private directories untouched during staging.
 
-The Compose deployment uses a non-root UID, read-only root filesystem, separate persistent host directories for auth and private state, loopback-only host port publishing, and graceful shutdown. See [Docker deployment guide](DOCKER_DEPLOYMENT.md).
+The current `compose.yaml` runs the Node image as its unprivileged `node` user, stores auth and private data in separate named Docker volumes, publishes host port `8788` on loopback only, drops Linux capabilities, enables `no-new-privileges`, configures a health check, and rotates container logs. It does not currently enable a read-only root filesystem. See the [Docker deployment guide](DOCKER_DEPLOYMENT.md).
 
 ## E. Render (managed cloud hosting)
 
