@@ -22,7 +22,9 @@ server {
     proxy_pass http://127.0.0.1:8787;
   }
 
-  location ~ ^/pair/(?:app[.]js|style[.]css|api/status)?$ {
+  # Pairing assets plus the QR and status polling endpoints. Keep every
+  # other management/dashboard route private and unmatched.
+  location ~ ^/pair/(?:app[.]js|style[.]css|api/(?:status|qr))?$ {
     proxy_pass http://127.0.0.1:8787;
   }
 
