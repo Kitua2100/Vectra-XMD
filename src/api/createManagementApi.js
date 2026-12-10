@@ -47,11 +47,21 @@ export function createManagementApi({ authStore, accessController, now = () => D
         }
         const body = await readBody(req);
         try {
-          return send(res, 200, await hostedPairing.start(body?.phoneNumber));
+          return send(res, 200, await hostedPairing.start(body?.mode ?? 'code', body?.phoneNumber));
         } catch (error) {
           if ([400, 429, 503].includes(error.status)) return send(res, error.status, { error: error.message });
           throw error;
         }
+      }
+      if (hostedPairing && path === '/pair/api/qr' && req.method === 'GET') {
+        const ticket = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization || '')?.[1];
+        if (!ticket) return send(res, 401, { error: 'Pairing request required.' });
+        const qr = hostedPairing.qr(ticket);
+        if (!qr) return send(res, 404, { error: 'QR code is not available.' });
+        const { default: QRCode } = await import('qrcode');
+        const svg = await QRCode.toString(qr, { type: 'svg', margin: 2, width: 300 });
+        res.writeHead(200, { 'content-type': 'image/svg+xml', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox" });
+        return res.end(svg);
       }
       if (hostedPairing && path === '/pair/api/status' && req.method === 'GET') {
         const ticket = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization || '')?.[1];
