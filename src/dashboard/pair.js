@@ -12,6 +12,7 @@ const status = document.querySelector('#status');
 let timer;
 let deadline;
 let qrUrl;
+let activeMode = 'code';
 
 function clearQR() {
   if (qrUrl) URL.revokeObjectURL(qrUrl);
@@ -52,6 +53,7 @@ async function poll(ticket) {
     return;
   }
   try {
+    if (activeMode === 'qr') await loadQR(ticket);
     const response = await fetch('/pair/api/status', {
       headers: { authorization: `Bearer ${ticket}` },
       signal: AbortSignal.timeout(8000)
@@ -81,6 +83,7 @@ form.addEventListener('submit', async event => {
   status.textContent = 'Starting secure pairing…';
   try {
     const selectedMethod = method.value;
+    activeMode = selectedMethod;
     const body = { mode: selectedMethod };
     if (selectedMethod === 'code') body.phoneNumber = phone.value;
     const response = await fetch('/pair/api/start', {
