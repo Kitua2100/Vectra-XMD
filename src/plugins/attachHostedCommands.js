@@ -6,6 +6,7 @@ import { registerUtilityCommands } from './registerUtilityCommands.js';
 import { registerGitHubInformationCommands } from './registerGitHubInformationCommands.js';
 import { registerAutomationCommands } from './registerAutomationCommands.js';
 import { registerOwnerCommands } from './registerOwnerCommands.js';
+import { moderateGroupLink } from './groupLinkModeration.js';
 
 const attachedHostedSockets = new WeakMap();
 
@@ -103,7 +104,10 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
     authorize: (principal, id) => access.authorize(principal, id),
     prefix: () => config.PREFIX
   }), { onPreferenceChange: options.onPreferenceChange });
-  registerGroupCommands(router, socket);
+  registerGroupCommands(router, socket, {
+    groupProtectionStore: options.groupProtectionStore,
+    sessionId
+  });
   registerUtilityCommands(router, socket);
   registerGitHubInformationCommands(router, options.githubInformation);
   registerAutomationCommands(router, { onPreferenceChange: options.onPreferenceChange });
@@ -139,6 +143,18 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
         await config.runWithSessionConfig(sessionConfig, async () => {
           const chatJid = item.key.remoteJid;
           const isGroup = chatJid.endsWith('@g.us');
+          if (isGroup && options.groupProtectionStore) {
+            try {
+              await moderateGroupLink({
+                sessionId,
+                socket,
+                store: options.groupProtectionStore,
+                item
+              });
+            } catch (error) {
+              console.error('Hosted anti-link moderation failed:', error?.message || 'unknown error');
+            }
+          }
           // Private mode suppresses all automated group presence/reactions.
           if (isGroup && config.MODE !== 'public') return;
           try {
