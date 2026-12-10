@@ -9,10 +9,17 @@ This guide separates deployment methods that are documented and usable today fro
 | Termux (Android) | Local workflow documented | Android phone hosting, development and personal testing | Android may suspend processes; not a reliable public host. |
 | Ubuntu VPS | Documented | General Linux production hosting | Preferred self-hosted environment for the multi-user service. |
 | Oracle Cloud Ubuntu | Documented | Our current primary production deployment | Follow the Ubuntu/systemd runbook; never expose port 8787. |
-| Docker / Compose | Planned, not validated | Portable container deployment | Requires a reviewed image, persistent volumes, health checks and proxy design. |
+| Docker / Compose | Implementation in review; validation in progress | Portable container deployment | PR #43 adds a hardened multi-user image and Compose setup. CI and isolated Oracle validation must pass before production certification. |
 | Render | Evaluation only, not certified | Managed cloud hosting | Verify persistent disk, always-on worker availability, outbound connectivity and restart recovery. |
 | Railway | Evaluation only, not certified | Managed deployment | Verify persistent volumes, service lifecycle, networking and recovery before live sessions. |
 | Koyeb | Evaluation only, not certified | Alternative managed cloud hosting | Verify persistent storage, worker availability, outbound connectivity and recovery. |
+| Fly.io Machines + Volumes | Evaluation only, promising fit | Container hosting with attached persistent storage | Each volume attaches to one Machine; design single-session ownership, failover and independent backups. |
+| AWS ECS / Fargate | Evaluation only, architecture required | Managed container hosting | Use persistent EFS for session data; task-local ephemeral storage is not sufficient. Validate single-worker ownership and recovery. |
+| DigitalOcean App Platform | Not suitable with current local-file storage | Managed web services and workers | App Platform does not support mounted volumes; local files are ephemeral. Requires external durable AuthStore and state adapters. |
+| Google Cloud Run | Not suitable with current local-file storage | Request-driven container hosting | No persistent instance disk; WebSockets have request timeouts. Requires external durable storage, reconnect handling and worker coordination. |
+| Hetzner Cloud VPS | Documented via generic VPS path; not separately tested | Lower-level VPS hosting | Use Ubuntu/systemd or Docker with persistent local/attached storage, firewalling and backups. |
+| Coolify / CapRover / Dokku | Conditional / unverified | Self-hosted PaaS on your own VPS | Must preserve Docker volumes, run a single session-owning worker and keep management routes private. |
+| Kubernetes / k3s | Advanced / unverified | Cluster/container orchestration | Requires persistent volume claims, secrets management, one-owner session scheduling and tested failover; not a beginner deployment path. |
 | Node.js hosting panels | Conditional / unverified | Panel-based Node.js hosting | Must support Node.js 24, persistent storage, environment variables and long-running workers. |
 | PM2 | Legacy process script exists | Linux process management | Current npm start targets legacy index.js; a dedicated multi-user ecosystem config is required. |
 | systemd | Documented and recommended | Production Linux service management | Current recommended manager for the Oracle/Ubuntu multi-user service. |
@@ -129,7 +136,45 @@ Heroku platform references:
 - [Heroku dyno filesystem behavior](https://devcenter.heroku.com/articles/dyno-isolation)
 - [How Heroku works](https://devcenter.heroku.com/articles/how-heroku-works)
 
-## I. Generic Node.js hosting panels
+## I. Fly.io Machines and Volumes (managed container hosting)
+
+Fly.io is an evaluation target. A Fly Machine's root filesystem is temporary; session credentials and private state must be mounted on a persistent Fly Volume. A volume attaches to one Machine and is not automatically replicated. Start with one Machine and one session-owning worker. Validate volume attachment after deploy/replacement, backups, restore, outbound WhatsApp connectivity and controlled restart before enabling live users. Do not scale multiple Machines against the same logical session without explicit distributed ownership.
+
+Official reference: [Fly Volumes](https://fly.io/volumes/).
+
+## J. AWS ECS / Fargate (managed containers)
+
+AWS ECS/Fargate is an evaluation target for a future container deployment. Do not store Baileys credentials or private account data in task ephemeral storage. Use a persistent storage design such as Amazon EFS, and keep a single coordinated owner for each WhatsApp session. Define task replacement, graceful shutdown, secret injection, network egress, encrypted backups and restore procedures. EBS persistence behavior differs between standalone tasks and tasks managed by a service, so do not assume a service task's attached EBS data will survive replacement.
+
+Official references: [ECS data volumes](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/using_data_volumes.html) and [Fargate storage FAQ](https://aws.amazon.com/fargate/faqs/).
+
+## K. DigitalOcean App Platform
+
+DigitalOcean App Platform can run web services and background workers from a repository or container image, but it does not currently provide mounted persistent volumes. Its local container filesystem is ephemeral and is reset when instances are replaced or redeployed. Therefore it is **not suitable for the current local-file AuthStore and private JSON stores**. Reconsider only after durable external AuthStore and application-state adapters exist, with encryption, concurrency control, backup/restore and a single session-owning worker.
+
+Official references: [App Platform storage](https://docs.digitalocean.com/products/app-platform/how-to/store-data/) and [worker components](https://docs.digitalocean.com/products/app-platform/how-to/manage-workers/).
+
+## L. Google Cloud Run
+
+Cloud Run supports WebSockets, but WebSocket connections remain subject to the configured request timeout, and Cloud Run instances do not have persistent disk storage. The current runtime's local auth/ and private/ directories therefore cannot be used for live sessions on Cloud Run. Treat this as blocked until credentials and private state are externalized, reconnect behavior is robust, and a separate coordinated worker architecture is available. Validate scale-to-zero, instance replacement, timeout handling and session ownership before any live-account test.
+
+Official references: [Cloud Run WebSockets](https://docs.cloud.google.com/run/docs/triggering/websockets) and [instance management and storage behavior](https://docs.cloud.google.com/run/docs/instances/create-and-manage-instances).
+
+## M. Hetzner Cloud VPS
+
+Hetzner Cloud is another VPS provider, not a separate application runtime. Use the Ubuntu VPS procedure in section A, or install Docker and follow the Docker guide after it is certified. Keep auth/ and private/ on persistent storage, restrict SSH and firewall access, and configure independent encrypted backups. Hetzner volumes are attached block storage; verify mount behavior and include attached volumes in the backup plan because server backups do not include attached volumes.
+
+Official references: [Hetzner Cloud documentation](https://docs.hetzner.com/cloud/) and [Volumes overview](https://docs.hetzner.com/cloud/volumes/overview/).
+
+## N. Self-hosted PaaS: Coolify, CapRover and Dokku
+
+These platforms can simplify deployments on a VPS, but they do not remove the operator's responsibility for persistent storage, networking or security. Treat them as conditional Docker-based hosting, not as certified Vectra-XMD providers. Verify persistent mounts for both private directories, disable unintended replicas, keep the management API private, configure TLS only for approved pairing routes, and test restart recovery and encrypted backup restoration.
+
+## O. Kubernetes / k3s
+
+Kubernetes and lightweight k3s are advanced options, not the recommended first deployment path. A safe design needs persistent volume claims, Kubernetes Secrets or an external secrets manager, restricted service accounts and network policies, plus scheduling or distributed locking that guarantees only one worker owns a WhatsApp session. A Deployment with multiple replicas must not open the same session concurrently. Validate node loss, pod replacement, storage reattachment, backup and restore before production use.
+
+## P. Generic Node.js hosting panels
 
 Use only panels that support a persistent Node.js 24 process, environment variables, persistent writable directories, log access and graceful restarts. The current production entry point binds to loopback and expects a local reverse proxy. If a panel requires a public bind address, do not expose the management API as a workaround; use a reviewed adapter and security review first.
 
