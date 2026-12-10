@@ -1,0 +1,41 @@
+services:
+  vectra:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: vectra-xmd:local
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 45s
+    read_only: true
+    user: "1000:1000"
+    environment:
+      NODE_ENV: production
+      HOME: /tmp
+      VECTRA_PORT: "8787"
+      VECTRA_MAX_SESSIONS: "${VECTRA_MAX_SESSIONS:-3}"
+      VECTRA_HOSTED_PAIRING: "${VECTRA_HOSTED_PAIRING:-0}"
+      # Container networking is opt-in. The published host port remains loopback-only.
+      VECTRA_DOCKER_NETWORK_BIND: "1"
+    ports:
+      - "127.0.0.1:${VECTRA_HOST_PORT:-8787}:8787"
+    volumes:
+      - ./data/auth:/app/auth
+      - ./data/private:/app/private
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m,uid=1000,gid=1000
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8787/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
