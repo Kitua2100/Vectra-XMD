@@ -1,0 +1,48 @@
+services:
+  vectra:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: vectra-xmd:latest
+    container_name: vectra-xmd
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment:
+      NODE_ENV: production
+      VECTRA_CONTAINER_MODE: "1"
+      VECTRA_PORT: "8787"
+      VECTRA_MAX_SESSIONS: "${VECTRA_MAX_SESSIONS:-3}"
+      VECTRA_HOSTED_PAIRING: "${VECTRA_HOSTED_PAIRING:-1}"
+      VECTRA_PRIVATE_DIR: /data/private
+      VECTRA_AUTH_DIR: /data/auth
+    ports:
+      - "127.0.0.1:8788:8787"
+    volumes:
+      - vectra_auth:/data/auth
+      - vectra_private:/data/private
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8787/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  vectra_auth:
+  vectra_private:
