@@ -82,7 +82,7 @@ export function registerBuiltins(router, { onPreferenceChange } = {}) {
       '┗━━━━━━━━━━━━━━━⦿'
     ];
     const body = visibleSections.map(section => [
-      '┌──『 *' + smallCaps(section.title) + '* 』──❖',
+      '┌──『 *' + smallCaps(section.title.toLowerCase()) + '* 』──❖',
       '',
       ...section.commands.map(name => ' |  ' + smallCaps(name)),
       '',
