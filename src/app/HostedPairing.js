@@ -84,12 +84,13 @@ export class HostedPairing {
     const ticket = randomBytes(32).toString('hex');
     this.access.sessions.createSession(id);
     let assigned = false;
+    let detachNotification = null;
     try {
       await this.access.provisionOwner(id, id);
       assigned = true;
       await this.access.connect(id, id);
       const socket = this.access.connections.getSocket(id);
-      const detachNotification = this.notifications.attach({ socket, sessionId: id, accountNumber: number ?? '' });
+      detachNotification = this.notifications.attach({ socket, sessionId: id, accountNumber: number ?? '' });
       let result = {};
       if (mode === 'code') {
         const pairing = await this.access.requestPairingCode(id, id, number);
