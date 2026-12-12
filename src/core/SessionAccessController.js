@@ -140,7 +140,12 @@ export class SessionAccessController {
 
   getQR(principalId, sessionId) {
     this.authorize(principalId, sessionId);
-    return this.qr.get(sessionId) ?? null;
+    const qr = this.qr.get(sessionId) ?? null;
+    if (qr && this.pairingNotifications) {
+      try { this.watchPairingNotification(principalId, sessionId); }
+      catch { /* QR retrieval must not fail because notifications are unavailable. */ }
+    }
+    return qr;
   }
 
   watchPairingNotification(principalId, sessionId, accountNumber = '') {
