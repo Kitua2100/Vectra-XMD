@@ -29,6 +29,16 @@ function isAdmin(participant) {
   return participant?.admin === 'admin' || participant?.admin === 'superadmin';
 }
 
+function getInvokerJid(message) {
+  return canonicalJid(message?.key?.participant ?? message?.participant ?? message?.sender);
+}
+
+function assertInvokerAdmin(message, participants) {
+  const invokerJid = getInvokerJid(message);
+  const invoker = invokerJid && participants.find(item => canonicalJid(item.id) === invokerJid);
+  if (!isAdmin(invoker)) throw new Error('Only group admins can use .mute or .unmute.');
+}
+
 async function getGroupContext(socket, chatJid) {
   if (typeof chatJid !== 'string' || !chatJid.endsWith('@g.us')) {
     throw new Error('Use this command inside a WhatsApp group.');
@@ -346,6 +356,27 @@ export function registerGroupCommands(router, socket, { groupProtectionStore, se
       await reply(error.message || 'Unable to update anti-link protection.');
     }
   });
+
+  const setGroupMessaging = async ({ chatJid, args, message, reply }, muted) => {
+    try {
+      if (args.trim()) throw new Error(muted
+        ? 'Usage: .mute (temporary mute durations are not supported yet).'
+        : 'Usage: .unmute');
+      const metadata = await getGroupContext(socket, chatJid);
+      assertInvokerAdmin(message, metadata.participants);
+      if (typeof socket.groupSettingUpdate !== 'function') {
+        throw new Error('WhatsApp group settings are unavailable.');
+      }
+      await socket.groupSettingUpdate(chatJid, muted ? 'announcement' : 'not_announcement');
+      await reply(muted
+        ? '🔇 Group muted. Only admins can send messages.'
+        : '🔊 Group unmuted. All members can send messages.');
+    } catch (error) {
+      await reply(error.message || (muted ? 'Unable to mute this group.' : 'Unable to unmute this group.'));
+    }
+  };
+  router.register('mute', context => setGroupMessaging(context, true));
+  router.register('unmute', context => setGroupMessaging(context, false));
 
   router.register('group', async ({ chatJid, args, reply }) => {
     try {
