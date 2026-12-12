@@ -125,3 +125,91 @@ test('.exit outside a group does not call WhatsApp groupLeave', async () => {
   assert.equal(left, false);
   assert.match(replies[0], /inside the WhatsApp group/);
 });
+
+
+test('.mute and .unmute change group messaging permissions for an admin', async () => {
+  const handlers = new Map();
+  const replies = [];
+  const updates = [];
+  const socket = {
+    user: { id: '254700000000@s.whatsapp.net' },
+    groupMetadata: async () => ({
+      participants: [
+        { id: '254700000000@s.whatsapp.net', admin: 'admin' },
+        { id: '254711111111@s.whatsapp.net', admin: 'admin' },
+        { id: '254722222222@s.whatsapp.net', admin: null }
+      ]
+    }),
+    groupSettingUpdate: async (jid, setting) => updates.push([jid, setting])
+  };
+  registerGroupCommands({ register: (name, handler) => handlers.set(name, handler) }, socket);
+  const context = {
+    chatJid: '123456789@g.us',
+    message: { key: { participant: '254711111111@s.whatsapp.net' } },
+    reply: async message => replies.push(message)
+  };
+
+  await handlers.get('mute')(context);
+  await handlers.get('unmute')(context);
+
+  assert.deepEqual(updates, [
+    ['123456789@g.us', 'announcement'],
+    ['123456789@g.us', 'not_announcement']
+  ]);
+  assert.match(replies[0], /Group muted/);
+  assert.match(replies[1], /Group unmuted/);
+});
+
+test('.mute and .unmute reject non-admin callers without changing group settings', async () => {
+  const handlers = new Map();
+  const replies = [];
+  let updateCount = 0;
+  const socket = {
+    user: { id: '254700000000@s.whatsapp.net' },
+    groupMetadata: async () => ({
+      participants: [
+        { id: '254700000000@s.whatsapp.net', admin: 'admin' },
+        { id: '254722222222@s.whatsapp.net', admin: null }
+      ]
+    }),
+    groupSettingUpdate: async () => { updateCount += 1; }
+  };
+  registerGroupCommands({ register: (name, handler) => handlers.set(name, handler) }, socket);
+  const context = {
+    chatJid: '123456789@g.us',
+    message: { key: { participant: '254722222222@s.whatsapp.net' } },
+    reply: async message => replies.push(message)
+  };
+
+  await handlers.get('mute')(context);
+  await handlers.get('unmute')(context);
+
+  assert.equal(updateCount, 0);
+  assert.equal(replies.length, 2);
+  assert.ok(replies.every(reply => /Only group admins/.test(reply)));
+});
+
+test('.mute refuses to run when Vectra is not a group admin', async () => {
+  const handlers = new Map();
+  const replies = [];
+  let updateCount = 0;
+  const socket = {
+    user: { id: '254700000000@s.whatsapp.net' },
+    groupMetadata: async () => ({
+      participants: [
+        { id: '254700000000@s.whatsapp.net', admin: null },
+        { id: '254711111111@s.whatsapp.net', admin: 'admin' }
+      ]
+    }),
+    groupSettingUpdate: async () => { updateCount += 1; }
+  };
+  registerGroupCommands({ register: (name, handler) => handlers.set(name, handler) }, socket);
+  await handlers.get('mute')({
+    chatJid: '123456789@g.us',
+    message: { key: { participant: '254711111111@s.whatsapp.net' } },
+    reply: async message => replies.push(message)
+  });
+
+  assert.equal(updateCount, 0);
+  assert.match(replies[0], /Vectra must be a group admin/);
+});
