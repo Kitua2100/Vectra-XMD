@@ -20,6 +20,7 @@ export class PairingNotificationService {
     this.serverOwnerJid = serverOwnerNumber ? toWhatsAppJid(serverOwnerNumber) : null;
     this.logger = logger;
     this.now = now;
+    this.attached = new WeakMap();
     if (serverOwnerNumber && !this.serverOwnerJid) {
       this.logger.warn?.('Pairing notifications: VECTRA_SERVER_OWNER_NUMBER is invalid; owner notifications are disabled');
     }
@@ -29,19 +30,28 @@ export class PairingNotificationService {
     if (!socket?.ev?.on || typeof socket.sendMessage !== 'function') {
       throw new Error('A WhatsApp socket with messaging support is required');
     }
+    const existing = this.attached.get(socket);
+    if (existing) return existing;
     let completed = false;
+    const cleanup = () => {
+      removeListener(socket.ev, listener);
+      this.attached.delete(socket);
+    };
     const listener = update => {
       if (update?.connection === 'close') {
-        removeListener(socket.ev, listener);
+        cleanup();
         return;
       }
       if (update?.connection !== 'open' || completed) return;
       completed = true;
-      removeListener(socket.ev, listener);
-      void this.notify({ socket, sessionId, accountNumber });
+      cleanup();
+      void this.notify({ socket, sessionId, accountNumber }).catch(() => {
+        this.logger.warn?.('Pairing notification processing failed', { sessionId });
+      });
     };
     socket.ev.on('connection.update', listener);
-    return () => removeListener(socket.ev, listener);
+    this.attached.set(socket, cleanup);
+    return cleanup;
   }
 
   async notify({ socket, sessionId, accountNumber = '' }) {
@@ -65,7 +75,7 @@ export class PairingNotificationService {
             'Time: ' + timestamp,
             'If this was unexpected, review the session and revoke access.'
           ].join('\n');
-      return socket.sendMessage(jid, { text });
+      return Promise.resolve().then(() => socket.sendMessage(jid, { text }));
     }));
     const sent = results.filter(result => result.status === 'fulfilled').length;
     const failed = results.length - sent;
