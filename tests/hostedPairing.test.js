@@ -17,10 +17,11 @@ test('hosted pairing isolates status and starts the linked session command route
     authDir,
     enableHostedPairing: true,
     maxSessions: 1,
+    serverOwnerNumber: '254700000001',
     socketFactory: async id => {
       const socket = {
         ev: new EventEmitter(),
-        user: { id: '254700000099:1@s.whatsapp.net' },
+        user: { id: '254712345678:1@s.whatsapp.net' },
         end: async () => {},
         requestPairingCode: async number => {
           assert.equal(number, '254712345678');
@@ -73,8 +74,8 @@ test('hosted pairing isolates status and starts the linked session command route
     const [[id, socket]] = sockets;
     socket.ev.emit('connection.update', { connection: 'open' });
     assert.deepEqual(await status(ticket), { status: 'online' });
-    const selfJid = '254700000099@s.whatsapp.net';
-    const otherJid = '254712345678@s.whatsapp.net';
+    const selfJid = '254712345678@s.whatsapp.net';
+    const otherJid = '254700000099@s.whatsapp.net';
     socket.ev.emit('messages.upsert', {
       type: 'notify',
       messages: [
@@ -84,7 +85,12 @@ test('hosted pairing isolates status and starts the linked session command route
       ]
     });
     await new Promise(resolve => setImmediate(resolve));
-    assert.deepEqual(replies, [[selfJid, { text: 'Pong!' }]]);
+    assert.deepEqual(replies.slice(0, 2).map(([jid]) => jid).sort(), [
+      '254700000001@s.whatsapp.net', selfJid
+    ].sort());
+    assert.match(replies.find(([jid]) => jid === selfJid)[1].text, /successfully linked/);
+    assert.match(replies.find(([jid]) => jid === '254700000001@s.whatsapp.net')[1].text, /pairing successful/i);
+    assert.deepEqual(replies[2], [selfJid, { text: 'Pong!' }]);
 
     await mkdir(path.join(authDir, id), { recursive: true });
     await writeFile(path.join(authDir, id, 'creds.json'), '{"registered":true}');
@@ -147,13 +153,19 @@ test('hosted restore continues when one registered account cannot reconnect', as
 test('hosted pairing supports QR mode without requesting a phone number', async () => {
   const dir = await mkdtemp(path.join(tmpdir(), 'vectra-qr-pair-'));
   const sockets = [];
+  const replies = [];
   const options = {
     privateDir: path.join(dir, 'private'),
     authDir: path.join(dir, 'auth'),
     enableHostedPairing: true,
     maxSessions: 1,
     socketFactory: async () => {
-      const socket = { ev: new EventEmitter(), end: async () => {} };
+      const socket = {
+        ev: new EventEmitter(),
+        user: { id: '254712345678:2@s.whatsapp.net' },
+        end: async () => {},
+        sendMessage: async (jid, message) => replies.push([jid, message])
+      };
       sockets.push(socket);
       setTimeout(() => socket.ev.emit('connection.update', { qr: 'vectra-test-qr-payload' }), 20);
       return socket;
@@ -183,6 +195,9 @@ test('hosted pairing supports QR mode without requesting a phone number', async 
     assert.match(await qrResponse.text(), /svg/);
 
     sockets[0].ev.emit('connection.update', { connection: 'open' });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(replies.length, 1);
+    assert.equal(replies[0][0], '254712345678@s.whatsapp.net');
     const status = await fetch(origin + '/pair/api/status', {
       headers: { authorization: `Bearer ${ticket}` }
     });

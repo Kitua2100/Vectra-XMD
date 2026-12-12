@@ -86,6 +86,7 @@ export class HostedPairing {
       await this.access.provisionOwner(id, id);
       assigned = true;
       await this.access.connect(id, id);
+      if (mode === 'qr') this.access.watchPairingNotification(id, id, '');
       let result = {};
       if (mode === 'code') {
         const pairing = await this.access.requestPairingCode(id, id, number);

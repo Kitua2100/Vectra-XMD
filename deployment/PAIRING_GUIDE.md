@@ -51,6 +51,8 @@ For server owners:
 5. Perform a real-account pairing test and verify pairing material is visible only to the initiating browser.
 6. Confirm per-user session isolation, persistent credential recovery, restart behavior and backups before inviting users.
 
+Pairing notifications are sent only after WhatsApp reports a successful connection. They contain confirmation and session metadata only, never pairing codes, QR payloads, or credentials. Notification delivery is best-effort and does not affect the connection.
+
 A public URL is not proof that pairing is enabled or safe. The server owner must verify the live service and domain before sharing it.
 
 ## Reconnection and linked-device management

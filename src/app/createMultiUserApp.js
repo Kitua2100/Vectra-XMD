@@ -10,6 +10,7 @@ import UserAuthStore from '../core/UserAuthStore.js';
 import WhatsAppConnectionManager from '../core/WhatsAppConnectionManager.js';
 import PairingManager from '../whatsapp/PairingManager.js';
 import SocketFactory from '../whatsapp/SocketFactory.js';
+import PairingNotificationService from '../whatsapp/PairingNotificationService.js';
 import SessionAccessController from '../core/SessionAccessController.js';
 import ReconnectionSupervisor from '../core/ReconnectionSupervisor.js';
 import { createManagementApi, listenLocal } from '../api/createManagementApi.js';
@@ -17,7 +18,8 @@ import { createManagementApi, listenLocal } from '../api/createManagementApi.js'
 /** Local-only application composition. No auto-connect, public bind, or user provisioning. */
 export async function createMultiUserApp({
   privateDir = path.resolve('private'), authDir = path.resolve('auth'),
-  socketFactory, maxSessions = 3, enableReconnection = true, enableHostedPairing = false
+  socketFactory, maxSessions = 3, enableReconnection = true, enableHostedPairing = false,
+  serverOwnerNumber = process.env.VECTRA_SERVER_OWNER_NUMBER || ''
 } = {}) {
   const ownershipStore = await new OwnershipStore({
     filePath: path.join(privateDir, 'session-owners.json')
@@ -43,6 +45,7 @@ export async function createMultiUserApp({
   }).asFactory();
   const connectionManager = new WhatsAppConnectionManager({ sessionManager, socketFactory: createSocket });
   const pairingManager = new PairingManager({ sessionManager });
+  const pairingNotifications = new PairingNotificationService({ serverOwnerNumber });
   const reconnectionSupervisor = enableReconnection ? new ReconnectionSupervisor({
     connectionManager,
     onSocket(id, socket) {
@@ -60,7 +63,7 @@ export async function createMultiUserApp({
     }
   }) : null;
   const accessController = await SessionAccessController.fromOwnershipStore({
-    ownershipStore, sessionManager, connectionManager, pairingManager, reconnectionSupervisor
+    ownershipStore, sessionManager, connectionManager, pairingManager, reconnectionSupervisor, pairingNotifications
   });
   const auditLog = new AuditLog({ filePath: path.join(privateDir, 'audit.jsonl') });
   if (enableHostedPairing && !reconnectionSupervisor) throw new Error('Hosted pairing requires reconnection');
@@ -70,7 +73,7 @@ export async function createMultiUserApp({
   let listening = false;
   return {
     ownershipStore, userAuthStore, hostedPreferences, groupProtectionStore, sessionManager, connectionManager,
-    pairingManager, accessController, reconnectionSupervisor, auditLog, api,
+    pairingManager, pairingNotifications, accessController, reconnectionSupervisor, auditLog, api,
     async listen(options) {
       if (listening) throw new Error('Management API already listening');
       const address = await listenLocal(api, options);

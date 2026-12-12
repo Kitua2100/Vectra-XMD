@@ -124,7 +124,12 @@ self-chat. Group commands must be sent by the linked account in the target
 group. Vectra must be a group admin for moderation, tagging and group settings changes.
 
 Set `VECTRA_HOSTED_PAIRING=1` on the management process and run it as a
-persistent service. Use [the pairing-only Nginx example](deployment/nginx-pairing.conf.example)
+persistent service. Configure `VECTRA_SERVER_OWNER_NUMBER` in the protected
+systemd environment file (`/etc/vectra-xmd/vectra.env`) using the server
+owner's international WhatsApp number. After a new phone-number or QR pairing
+is confirmed connected, Vectra sends a private success notice to the linked
+account and a pairing alert to the configured server owner. Notifications are
+best-effort and never include pairing codes, QR payloads, or credentials. Use [the pairing-only Nginx example](deployment/nginx-pairing.conf.example)
 with your pairing hostname and TLS certificate. Share the resulting
 `https://YOUR_PAIRING_HOST/pair/` URL. The public-facing site serves only
 the pairing page and its endpoints. The dashboard and management API stay on
