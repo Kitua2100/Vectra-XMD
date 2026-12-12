@@ -159,7 +159,12 @@ test('hosted pairing supports QR mode without requesting a phone number', async 
     enableHostedPairing: true,
     maxSessions: 1,
     socketFactory: async () => {
-      const socket = { ev: new EventEmitter(), end: async () => {} };
+      const socket = {
+        ev: new EventEmitter(),
+        user: { id: '254712345678:2@s.whatsapp.net' },
+        end: async () => {},
+        sendMessage: async (jid, message) => replies.push([jid, message])
+      };
       sockets.push(socket);
       setTimeout(() => socket.ev.emit('connection.update', { qr: 'vectra-test-qr-payload' }), 20);
       return socket;
@@ -189,6 +194,9 @@ test('hosted pairing supports QR mode without requesting a phone number', async 
     assert.match(await qrResponse.text(), /svg/);
 
     sockets[0].ev.emit('connection.update', { connection: 'open' });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(replies.length, 1);
+    assert.equal(replies[0][0], '254712345678@s.whatsapp.net');
     const status = await fetch(origin + '/pair/api/status', {
       headers: { authorization: `Bearer ${ticket}` }
     });
