@@ -64,7 +64,11 @@ export async function createMultiUserApp({
   });
   const auditLog = new AuditLog({ filePath: path.join(privateDir, 'audit.jsonl') });
   if (enableHostedPairing && !reconnectionSupervisor) throw new Error('Hosted pairing requires reconnection');
-  const hostedPairing = enableHostedPairing ? new HostedPairing({ access: accessController, authDir }) : null;
+  const hostedPairing = enableHostedPairing ? new HostedPairing({
+    access: accessController,
+    authDir,
+    serverOwnerNumber: process.env.VECTRA_SERVER_OWNER_NUMBER || ''
+  }) : null;
   await hostedPairing?.restore();
   const api = createManagementApi({ authStore: userAuthStore, accessController, auditLog, hostedPairing });
   let listening = false;
