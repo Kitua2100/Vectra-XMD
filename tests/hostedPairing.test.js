@@ -153,6 +153,7 @@ test('hosted restore continues when one registered account cannot reconnect', as
 test('hosted pairing supports QR mode without requesting a phone number', async () => {
   const dir = await mkdtemp(path.join(tmpdir(), 'vectra-qr-pair-'));
   const sockets = [];
+  const replies = [];
   const options = {
     privateDir: path.join(dir, 'private'),
     authDir: path.join(dir, 'auth'),
