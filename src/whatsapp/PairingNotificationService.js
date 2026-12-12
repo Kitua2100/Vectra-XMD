@@ -4,10 +4,13 @@
  */
 function toWhatsAppJid(value) {
   if (typeof value !== 'string') return null;
-  const localPart = value.includes('@') ? value.slice(0, value.lastIndexOf('@')).split(':', 1)[0] : value;
+  const hasServer = value.includes('@');
+  const server = hasServer ? value.slice(value.lastIndexOf('@') + 1) : 's.whatsapp.net';
+  if (!['s.whatsapp.net', 'lid'].includes(server)) return null;
+  const localPart = hasServer ? value.slice(0, value.lastIndexOf('@')).split(':', 1)[0] : value;
   const digits = localPart.replace(/[^0-9]/g, '');
   if (!/^[1-9]\d{7,14}$/.test(digits)) return null;
-  return digits + '@s.whatsapp.net';
+  return digits + '@' + server;
 }
 
 function removeListener(ev, listener) {
