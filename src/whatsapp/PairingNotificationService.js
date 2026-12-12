@@ -4,7 +4,8 @@
  */
 function toWhatsAppJid(value) {
   if (typeof value !== 'string') return null;
-  const digits = value.replace(/[^0-9]/g, '');
+  const localPart = value.includes('@') ? value.slice(0, value.lastIndexOf('@')).split(':', 1)[0] : value;
+  const digits = localPart.replace(/[^0-9]/g, '');
   if (!/^[1-9]\d{7,14}$/.test(digits)) return null;
   return digits + '@s.whatsapp.net';
 }
