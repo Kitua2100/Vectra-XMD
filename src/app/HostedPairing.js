@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
+import PairingNotificationService from '../whatsapp/PairingNotificationService.js';
 
 const prefix = 'hosted_';
 const codeLifetime = 2 * 60_000;
@@ -12,12 +13,13 @@ function unavailable(message, status = 503) {
 }
 
 export class HostedPairing {
-  constructor({ access, authDir, now = Date.now, logger = console, qrWaitMs = 15_000 }) {
+  constructor({ access, authDir, now = Date.now, logger = console, qrWaitMs = 15_000, serverOwnerNumber = '' }) {
     this.access = access;
     this.authDir = authDir;
     this.now = now;
     this.logger = logger;
     this.qrWaitMs = qrWaitMs;
+    this.notifications = new PairingNotificationService({ serverOwnerNumber, logger });
     this.requests = new Map();
     this.attempts = [];
   }
@@ -86,6 +88,8 @@ export class HostedPairing {
       await this.access.provisionOwner(id, id);
       assigned = true;
       await this.access.connect(id, id);
+      const socket = this.access.connections.getSocket(id);
+      const detachNotification = this.notifications.attach({ socket, sessionId: id, accountNumber: number ?? '' });
       let result = {};
       if (mode === 'code') {
         const pairing = await this.access.requestPairingCode(id, id, number);
@@ -103,9 +107,10 @@ export class HostedPairing {
         this.expire(ticket).catch(() => this.logger.error?.('Hosted pairing cleanup failed'));
       }, codeLifetime);
       timer.unref();
-      this.requests.set(ticket, { id, timer, expiresAt: this.now() + codeLifetime, mode });
+      this.requests.set(ticket, { id, timer, expiresAt: this.now() + codeLifetime, mode, detachNotification });
       return { ticket, mode, ...result, expiresIn: codeLifetime };
     } catch (error) {
+      if (typeof detachNotification === 'function') detachNotification();
       if (assigned) await this.release(id);
       else this.access.sessions.removeSession(id);
       if (error.status) throw error;
@@ -130,6 +135,7 @@ export class HostedPairing {
     if (!request) return;
     this.requests.delete(ticket);
     clearTimeout(request.timer);
+    request.detachNotification?.();
     const status = this.access.getStatus(request.id, request.id);
     if (status === 'connected') return;
     const directory = path.join(this.authDir, request.id);
@@ -150,7 +156,10 @@ export class HostedPairing {
   }
 
   stop() {
-    for (const { timer } of this.requests.values()) clearTimeout(timer);
+    for (const { timer, detachNotification } of this.requests.values()) {
+      clearTimeout(timer);
+      detachNotification?.();
+    }
     this.requests.clear();
   }
 }
