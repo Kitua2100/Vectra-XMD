@@ -57,7 +57,27 @@ sudo -u vectra test -w /opt/vectra-xmd/private
 
 If those directories already contain data, do not recreate, empty, or replace them. Confirm their ownership and permissions without displaying their contents.
 
-## 4. Install and start the systemd service
+## 4. Configure pairing notifications
+
+Set the server owner's WhatsApp number in international format. After a newly paired account is confirmed connected, Vectra sends a private confirmation to that linked account and a pairing alert to this server-owner number. For phone-number pairing, the account notification is sent to the number entered on the pairing page; for QR pairing, Vectra uses the connected account identity returned by WhatsApp.
+
+Create a restricted systemd environment file. Do not commit this file or paste its contents into support requests:
+
+```sh
+sudo install -d -o root -g vectra -m 750 /etc/vectra-xmd
+sudo install -o root -g vectra -m 640 /dev/null /etc/vectra-xmd/vectra.env
+sudoedit /etc/vectra-xmd/vectra.env
+```
+
+Add this line, replacing the example with the server owner's WhatsApp number:
+
+```ini
+VECTRA_SERVER_OWNER_NUMBER=254700000001
+```
+
+Use digits with the country code. The notification service sends no pairing codes, QR payloads, tokens, or credentials. Delivery is best-effort: a WhatsApp send failure is logged without exposing recipient numbers or interrupting pairing. If the owner number is unset or invalid, the linked-account notification can still be sent but the server-owner alert is disabled.
+
+## 5. Install and start the systemd service
 
 Review `deployment/vectra.service.example` and confirm its paths match the server. Then install it:
 
