@@ -37,7 +37,7 @@ function waitForPairingReady(socket, timeoutMs = 15_000) {
  * Provision ownership only through trusted server-side code.
  */
 export class SessionAccessController {
-  constructor({ sessionManager, connectionManager, pairingManager, ownershipStore = null, reconnectionSupervisor = null } = {}) {
+  constructor({ sessionManager, connectionManager, pairingManager, ownershipStore = null, reconnectionSupervisor = null, pairingNotifications = null } = {}) {
     if (!sessionManager || !connectionManager || !pairingManager) {
       throw new Error('Session, connection and pairing managers are required');
     }
@@ -47,6 +47,7 @@ export class SessionAccessController {
     if (ownershipStore && !ownershipStore.loaded) throw new Error('Ownership store not initialized');
     this.ownershipStore = ownershipStore;
     this.reconnectionSupervisor = reconnectionSupervisor;
+    this.pairingNotifications = pairingNotifications;
     this.owners = ownershipStore ? null : new Map();
     this.qr = new Map();
     this.listeners = new Map();
@@ -60,14 +61,14 @@ export class SessionAccessController {
 
   /** Initialize persistent access from an already-loaded store. Sessions are
    * registered only from trusted persisted records, never client input. */
-  static async fromOwnershipStore({ ownershipStore, sessionManager, connectionManager, pairingManager, reconnectionSupervisor = null }) {
+  static async fromOwnershipStore({ ownershipStore, sessionManager, connectionManager, pairingManager, reconnectionSupervisor = null, pairingNotifications = null }) {
     if (!ownershipStore) throw new Error('Ownership store is required');
     if (!ownershipStore.loaded) await ownershipStore.load();
     for (const { sessionId } of ownershipStore.list()) {
       if (!sessionManager.getSession(sessionId)) sessionManager.createSession(sessionId);
     }
     return new SessionAccessController({
-      sessionManager, connectionManager, pairingManager, ownershipStore, reconnectionSupervisor
+      sessionManager, connectionManager, pairingManager, ownershipStore, reconnectionSupervisor, pairingNotifications
     });
   }
 
@@ -142,6 +143,15 @@ export class SessionAccessController {
     return this.qr.get(sessionId) ?? null;
   }
 
+  watchPairingNotification(principalId, sessionId, accountNumber = '') {
+    this.authorize(principalId, sessionId);
+    if (!this.pairingNotifications) return false;
+    const socket = this.connections.getSocket(sessionId);
+    if (!socket) throw new Error('Session is not connecting');
+    this.pairingNotifications.attach({ socket, sessionId, accountNumber });
+    return true;
+  }
+
   async requestPairingCode(principalId, sessionId, phoneNumber) {
     this.authorize(principalId, sessionId);
     const socket = this.connections.getSocket(sessionId);
@@ -163,7 +173,13 @@ export class SessionAccessController {
         throw Object.assign(new Error('WhatsApp connection changed. Try linking again.'), { status: 409 });
       }
     }
-    return this.pairing.requestPairingCode(sessionId, phoneNumber, socket);
+    const result = await this.pairing.requestPairingCode(sessionId, phoneNumber, socket);
+    try {
+      this.watchPairingNotification(principalId, sessionId, this.pairing.normalizePhoneNumber(phoneNumber));
+    } catch {
+      // Notification setup must never invalidate an otherwise valid pairing code.
+    }
+    return result;
   }
 
   getStatus(principalId, sessionId) {
