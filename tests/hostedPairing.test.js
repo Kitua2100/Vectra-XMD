@@ -17,10 +17,11 @@ test('hosted pairing isolates status and starts the linked session command route
     authDir,
     enableHostedPairing: true,
     maxSessions: 1,
+    serverOwnerNumber: '254700000001',
     socketFactory: async id => {
       const socket = {
         ev: new EventEmitter(),
-        user: { id: '254700000099:1@s.whatsapp.net' },
+        user: { id: '254712345678:1@s.whatsapp.net' },
         end: async () => {},
         requestPairingCode: async number => {
           assert.equal(number, '254712345678');
@@ -73,8 +74,8 @@ test('hosted pairing isolates status and starts the linked session command route
     const [[id, socket]] = sockets;
     socket.ev.emit('connection.update', { connection: 'open' });
     assert.deepEqual(await status(ticket), { status: 'online' });
-    const selfJid = '254700000099@s.whatsapp.net';
-    const otherJid = '254712345678@s.whatsapp.net';
+    const selfJid = '254712345678@s.whatsapp.net';
+    const otherJid = '254700000099@s.whatsapp.net';
     socket.ev.emit('messages.upsert', {
       type: 'notify',
       messages: [
@@ -84,7 +85,12 @@ test('hosted pairing isolates status and starts the linked session command route
       ]
     });
     await new Promise(resolve => setImmediate(resolve));
-    assert.deepEqual(replies, [[selfJid, { text: 'Pong!' }]]);
+    assert.deepEqual(replies.slice(0, 2).map(([jid]) => jid).sort(), [
+      '254700000001@s.whatsapp.net', selfJid
+    ].sort());
+    assert.match(replies.find(([jid]) => jid === selfJid)[1].text, /successfully linked/);
+    assert.match(replies.find(([jid]) => jid === '254700000001@s.whatsapp.net')[1].text, /pairing successful/i);
+    assert.deepEqual(replies[2], [selfJid, { text: 'Pong!' }]);
 
     await mkdir(path.join(authDir, id), { recursive: true });
     await writeFile(path.join(authDir, id, 'creds.json'), '{"registered":true}');
