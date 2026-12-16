@@ -9,13 +9,14 @@ export function attachHostedCommands(access, sessionId, socket) {
     if (type !== 'notify') return;
     for (const { key, message } of messages) {
       const jid = key.remoteJid;
-      if (!key.fromMe || !jid || !/@(?:s\.whatsapp\.net|lid|g\.us)$/.test(jid)) continue;
+      if (!key.fromMe || !jid || !/@(?:s\\.whatsapp\\.net|lid|g\\.us)$/.test(jid)) continue;
       const text = message?.conversation ?? message?.extendedTextMessage?.text;
       try {
         await router.dispatch({
           principal: sessionId,
           sessionId,
           text,
+          message,
           reply: response => socket.sendMessage(jid, { text: response })
         });
       } catch {
