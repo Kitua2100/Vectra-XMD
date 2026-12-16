@@ -21,15 +21,15 @@ export class SessionCommandRouter {
     this.authorize(principal, sessionId);
     return [...this.commands.keys()].map(name => ({ name, enabled: this.enabled.get(sessionId)?.get(name) !== false }));
   }
-  async dispatch({ principal, sessionId, text, reply }) {
+  async dispatch({ principal, sessionId, text, message = null, reply }) {
     this.authorize(principal, sessionId);
     if (typeof text !== 'string' || text.length > this.maxTextLength || typeof reply !== 'function') return false;
-    const match = /^!([a-z][a-z0-9_-]{0,31})(?:\s+(.*))?$/is.exec(text.trim());
+    const match = /^!([a-z][a-z0-9_-]{0,31})(?:\\s+(.*))?$/is.exec(text.trim());
     if (!match) return false;
     const name = match[1].toLowerCase();
     const handler = this.commands.get(name);
     if (!handler || this.enabled.get(sessionId)?.get(name) === false) return false;
-    await handler({ sessionId, principal, args: match[2] ?? '', reply });
+    await handler({ sessionId, principal, args: match[2] ?? '', message, reply });
     return true;
   }
 }
