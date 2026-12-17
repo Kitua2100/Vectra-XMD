@@ -1,14 +1,24 @@
 import config from '../config.cjs';
 
 const Callupdate = async (json, sock) => {
-   for (const id of json) {
-      if (id.status === 'offer' && config.REJECT_CALL ) {
-         let msg = await sock.sendMessage(id.from, {
-            text: `*_📞 Auto Reject Call Mode Activated_* \n*_📵 No Calls Allowed_*`,
-            mentions: [id.from],
-         });
-         await sock.rejectCall(id.id, id.from);
+   for (const call of json ?? []) {
+      if (call?.status !== 'offer' || !config.REJECT_CALL) continue;
+
+      // Reject first: never wait for a WhatsApp message before declining the call.
+      try {
+         await sock.rejectCall(call.id, call.from);
+      } catch (error) {
+         console.error('Failed to reject incoming call:', error);
+         continue;
       }
+
+      // This notification is best-effort and must not delay the rejection.
+      void sock.sendMessage(call.from, {
+         text: `*_📞 Auto Reject Call Mode Activated_* \n*_📵 No Calls Allowed_*`,
+         mentions: [call.from],
+      }).catch((error) => {
+         console.error('Failed to send Anti-Call notification:', error);
+      });
    }
 };
 
