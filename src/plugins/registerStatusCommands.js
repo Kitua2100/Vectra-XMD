@@ -44,7 +44,7 @@ export function registerStatusCommands(router, statusSaver) {
       'Delivery: your own WhatsApp self-chat only\n' +
       'Cache: temporary, per linked account, up to 24 hours (maximum 100 statuses)\n' +
       'Supported media: photos and videos\n' +
-      'Commands: ' + prefix() + 'statuses, ' + prefix() + 'save <number|all>, ' + prefix() + 'statusclear'
+      'Commands: ' + prefix() + 'statuses, ' + prefix() + 'save <number|all>, ' + prefix() + 'statusclear, ' + prefix() + 'statussettings'
     );
   });
 }
