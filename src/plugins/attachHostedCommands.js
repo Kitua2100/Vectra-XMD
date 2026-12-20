@@ -7,6 +7,9 @@ import { registerGitHubInformationCommands } from './registerGitHubInformationCo
 import { registerAutomationCommands } from './registerAutomationCommands.js';
 import { registerOwnerCommands } from './registerOwnerCommands.js';
 import { moderateGroupLink } from './groupLinkModeration.js';
+import { downloadMediaMessage } from '@whiskeysockets/baileys';
+import StatusSaver from './StatusSaver.js';
+import { registerStatusCommands } from './registerStatusCommands.js';
 
 const attachedHostedSockets = new WeakMap();
 
@@ -100,6 +103,16 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
     : '';
   const viewedStatusIds = new Set();
   const viewedMessageIds = new Set();
+  const statusSaver = new StatusSaver({
+    selfJids: [socket.user?.id, socket.user?.lid],
+    downloadMedia: item => options.downloadStatusMedia
+      ? options.downloadStatusMedia(item)
+      : downloadMediaMessage(item, 'buffer', {}, {
+        logger: console,
+        reuploadRequest: socket.updateMediaMessage
+      }),
+    sendMessage: (...args) => socket.sendMessage(...args)
+  });
   const router = registerBuiltins(new SessionCommandRouter({
     authorize: (principal, id) => access.authorize(principal, id),
     prefix: () => config.PREFIX
@@ -112,12 +125,15 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
   registerGitHubInformationCommands(router, options.githubInformation);
   registerAutomationCommands(router, { onPreferenceChange: options.onPreferenceChange });
   registerOwnerCommands(router, socket, { onPreferenceChange: options.onPreferenceChange });
+  registerStatusCommands(router, statusSaver);
 
   const onMessagesUpsert = async ({ type, messages = [] } = {}) => {
     if (type !== 'notify' || !Array.isArray(messages)) return;
     for (const item of messages) {
       // Status updates are handled only in this session's async config context.
       if (item?.key?.remoteJid === 'status@broadcast') {
+        // Index media references only; downloads happen after an explicit .save.
+        statusSaver.capture(item);
         await config.runWithSessionConfig(sessionConfig, async () => {
           const statusId = (item.key.participant || 'status') + ':' + item.key.id;
           if (item.key.fromMe === true || config.AUTO_STATUS_SEEN !== true ||
