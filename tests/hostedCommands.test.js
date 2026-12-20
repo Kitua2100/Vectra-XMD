@@ -119,7 +119,7 @@ test('hosted commands reject bot-originated messages to other chats and groups',
     user: { id: '254700000000@s.whatsapp.net' },
     sendMessage: async (...args) => sent.push(args)
   };
-  attachHostedCommands({ authorize }, 'alice', socket);
+  attachHostedCommands({ authorize }, 'alice', socket, { MODE: 'private' });
   ev.emit('messages.upsert', {
     type: 'notify',
     messages: [{
