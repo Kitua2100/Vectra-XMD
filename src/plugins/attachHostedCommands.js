@@ -59,9 +59,9 @@ function canonicalUserJid(value) {
   return user + '@' + server;
 }
 
-// Commands are accepted only from messages sent by the linked account itself.
-// Private commands are restricted to self-chat. Group commands additionally
-// require Baileys' participant field to identify the linked account as sender.
+// Private mode accepts only the linked account owner's commands.
+// Public mode also accepts commands from the sender in direct chats and groups;
+// group-management handlers independently verify requester and bot admin roles.
 function getVerifiedCommandChat(key, socket, publicMode) {
   if (typeof key?.remoteJid !== 'string') return null;
   const ownJids = [socket.user?.id, socket.user?.lid].map(canonicalUserJid).filter(Boolean);
