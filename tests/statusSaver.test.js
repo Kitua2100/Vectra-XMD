@@ -86,3 +86,34 @@ test('rejects empty and oversized media buffers without sending them', async () 
   assert.equal((await saver.save('1', '254700000000@s.whatsapp.net')).failed, 1);
   assert.equal(sent.length, 0);
 });
+
+test('concurrent save requests do not download or deliver the same status twice', async () => {
+  let release;
+  const pending = new Promise(resolve => { release = resolve; });
+  const { saver, sent, downloads } = makeSaver({
+    downloadMedia: async item => {
+      downloads.push(item);
+      await pending;
+      return Buffer.from('media-' + item.key.id);
+    }
+  });
+  saver.capture(status('concurrent'));
+  const first = saver.save('1', '254700000000@s.whatsapp.net');
+  await new Promise(resolve => setImmediate(resolve));
+  const second = await saver.save('1', '254700000000@s.whatsapp.net');
+  assert.equal(second.skipped, 1);
+  release();
+  assert.equal((await first).saved, 1);
+  assert.equal(downloads.length, 1);
+  assert.equal(sent.length, 1);
+});
+
+test('rejects media larger than the configured safety limit', async () => {
+  const { saver, sent } = makeSaver({
+    maxMediaBytes: 4,
+    downloadMedia: async () => Buffer.alloc(5)
+  });
+  saver.capture(status('oversized'));
+  assert.equal((await saver.save('1', '254700000000@s.whatsapp.net')).failed, 1);
+  assert.equal(sent.length, 0);
+});
