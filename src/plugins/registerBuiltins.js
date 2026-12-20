@@ -131,7 +131,7 @@ Prefix: ${prefix()}`
       return reply('Unable to save the new prefix. Your previous prefix has been restored.');
     }
     return reply(`✅ Command prefix changed to: ${next}`);
-  });
+  }, { ownerOnly: true });
 
 
   const autoStatus = async ({ args, reply }) => {
@@ -168,10 +168,10 @@ Current auto-view status: ${config.AUTO_STATUS_SEEN ? 'ON' : 'OFF'}`);
     }
     return reply('Automatic message reading is now ' + (enabled ? 'ON' : 'OFF') + '.');
   };
-  router.register('autoread', autoRead);
-  router.register('autostatus', autoStatus);
-  router.register('autoview', autoStatus);
-  router.register('statusview', autoStatus);
+  router.register('autoread', autoRead, { ownerOnly: true });
+  router.register('autostatus', autoStatus, { ownerOnly: true });
+  router.register('autoview', autoStatus, { ownerOnly: true });
+  router.register('statusview', autoStatus, { ownerOnly: true });
 
 
   router.register('repo', async ({ reply }) => reply(
