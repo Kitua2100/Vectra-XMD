@@ -77,7 +77,7 @@ test('hosted commands reject incoming messages from other private chats', async 
     user: { id: '254700000000@s.whatsapp.net' },
     sendMessage: async (...args) => sent.push(args)
   };
-  attachHostedCommands({ authorize }, 'alice', socket);
+  attachHostedCommands({ authorize }, 'alice', socket, { MODE: 'private' });
   ev.emit('messages.upsert', {
     type: 'notify',
     messages: [{
@@ -87,6 +87,28 @@ test('hosted commands reject incoming messages from other private chats', async 
   });
   await flush();
   assert.equal(sent.length, 0);
+});
+
+test('public mode accepts commands from another private chat but protects owner settings', async () => {
+  const ev = new EventEmitter();
+  const sent = [];
+  const socket = {
+    ev,
+    user: { id: '254700000000@s.whatsapp.net' },
+    sendMessage: async (...args) => sent.push(args)
+  };
+  attachHostedCommands({ authorize }, 'alice', socket, { MODE: 'public' });
+  ev.emit('messages.upsert', { type: 'notify', messages: [{
+    key: { remoteJid: '254700000001@s.whatsapp.net', fromMe: false, id: 'public-ping' },
+    message: { conversation: '.ping' }
+  }, {
+    key: { remoteJid: '254700000001@s.whatsapp.net', fromMe: false, id: 'public-mode' },
+    message: { conversation: '.mode private' }
+  }] });
+  await flush();
+  assert.equal(sent.length, 2);
+  assert.match(sent[0][1].text, /^Pong!/);
+  assert.match(sent[1][1].text, /reserved for the WhatsApp account owner/i);
 });
 
 test('hosted commands reject bot-originated messages to other chats and groups', async () => {
