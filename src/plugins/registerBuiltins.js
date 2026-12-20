@@ -34,6 +34,7 @@ export function registerBuiltins(router, { onPreferenceChange } = {}) {
     { title: 'GENERAL', commands: ['menu', 'ping', 'alive', 'uptime', 'info', 'repo', 'setprefix'] },
     { title: 'GROUP', commands: ['gpinfo', 'tagall', 'hidetag', 'promote', 'demote', 'kick', 'linkgc', 'invite', 'add', 'join', 'exit', 'revoke', 'setdesc', 'setgroupname', 'group', 'antilink'] },
     { title: 'SETTINGS', commands: ['mode', 'autoread', 'autostatus', 'alwaysonline', 'autotyping', 'autorecording', 'autoreact', 'anticall'] },
+    { title: 'STATUS SAVER', commands: ['statuses', 'save', 'statusclear', 'statussettings'] },
     { title: 'OWNER', commands: ['setowner', 'owner', 'report', 'bug', 'request'] },
     { title: 'UTILITIES', commands: ['calc', 'ebinary', 'dbinary', 'readqr', 'toqr'] },
     { title: 'GITHUB', commands: ['repoinfo', 'script', 'githubstalk'] }
