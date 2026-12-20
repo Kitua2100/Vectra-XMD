@@ -22,10 +22,10 @@ function unwrapMessage(message) {
 function mediaDetails(item) {
   const content = unwrapMessage(item?.message);
   if (content.imageMessage) {
-    return { type: 'image', messageType: 'imageMessage', mimeType: content.imageMessage.mimetype || 'image/jpeg' };
+    return { type: 'image', mimeType: content.imageMessage.mimetype || 'image/jpeg' };
   }
   if (content.videoMessage) {
-    return { type: 'video', messageType: 'videoMessage', mimeType: content.videoMessage.mimetype || 'video/mp4' };
+    return { type: 'video', mimeType: content.videoMessage.mimetype || 'video/mp4' };
   }
   return null;
 }
@@ -126,10 +126,10 @@ export function registerStatusSaverCommands(router, socket, cache, {
       ' — ' + status.author.split('@')[0] + ' — ' + formatAge(status.createdAt, currentTime)
     );
     const more = statuses.length > MAX_LIST_ITEMS
-      ? '\\nShowing the latest ' + MAX_LIST_ITEMS + ' of ' + statuses.length + ' statuses.'
+      ? '\nShowing the latest ' + MAX_LIST_ITEMS + ' of ' + statuses.length + ' statuses.'
       : '';
-    await context.reply('📸 *RECENT STATUSES*\\n\\n' + lines.join('\\n') +
-      more + '\\n\\nSave one with *.save 1* or all with *.save all*.\\nOnly you receive saved media.');
+    await context.reply('📸 *RECENT STATUSES*\n\n' + lines.join('\n') +
+      more + '\n\nSave one with *.save 1* or all with *.save all*.\nOnly you receive saved media.');
   });
 
   router.register('save', async context => {
@@ -139,7 +139,7 @@ export function registerStatusSaverCommands(router, socket, cache, {
     const statuses = [...cache.values()].sort((a, b) => b.createdAt - a.createdAt);
     const selection = context.args.trim().toLowerCase();
     if (!selection) {
-      await context.reply('Usage: .save <number>|all\\nUse .statuses to see available statuses.');
+      await context.reply('Usage: .save <number>|all\nUse .statuses to see available statuses.');
       return;
     }
     let selected;
@@ -152,7 +152,7 @@ export function registerStatusSaverCommands(router, socket, cache, {
       }
       selected = [statuses[index]];
     } else {
-      await context.reply('Usage: .save <number>|all\\nUse .statuses to see available statuses.');
+      await context.reply('Usage: .save <number>|all\nUse .statuses to see available statuses.');
       return;
     }
     if (!selected.length) {
@@ -192,7 +192,7 @@ export function registerStatusSaverCommands(router, socket, cache, {
       }
     }
     await context.reply('✅ Saved ' + saved + ' status' + (saved === 1 ? '' : 'es') +
-      ' to your self-chat.' + (failed ? '\\n⚠️ ' + failed + ' could not be saved (expired or unavailable).' : ''));
+      ' to your self-chat.' + (failed ? '\n⚠️ ' + failed + ' could not be saved (expired or unavailable).' : ''));
   });
 
   router.register('statusclear', async context => {
@@ -205,7 +205,7 @@ export function registerStatusSaverCommands(router, socket, cache, {
   router.register('statussettings', async context => {
     if (!selfChatOnly(context)) return;
     pruneExpired(cache, now());
-    await context.reply('*STATUS SAVER SETTINGS*\\n\\n• Saving: manual only\\n• Cache: temporary, per WhatsApp account\\n• Expiry: 24 hours\\n• Supported media: photos and videos\\n• Delivery: your self-chat only\\n• Contact notifications: never\\n• Cached items: ' + cache.size);
+    await context.reply('*STATUS SAVER SETTINGS*\n\n• Saving: manual only\n• Cache: temporary, per WhatsApp account\n• Expiry: 24 hours\n• Supported media: photos and videos\n• Delivery: your self-chat only\n• Contact notifications: never\n• Cached items: ' + cache.size);
   });
 
   return router;
