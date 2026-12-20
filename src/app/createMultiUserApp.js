@@ -7,6 +7,7 @@ import GroupProtectionStore from '../core/GroupProtectionStore.js';
 import SessionManager from '../core/SessionManager.js';
 import OwnershipStore from '../core/OwnershipStore.js';
 import UserAuthStore from '../core/UserAuthStore.js';
+import LoginRateLimiter from '../core/LoginRateLimiter.js';
 import WhatsAppConnectionManager from '../core/WhatsAppConnectionManager.js';
 import PairingManager from '../whatsapp/PairingManager.js';
 import SocketFactory from '../whatsapp/SocketFactory.js';
@@ -63,13 +64,14 @@ export async function createMultiUserApp({
     ownershipStore, sessionManager, connectionManager, pairingManager, reconnectionSupervisor
   });
   const auditLog = new AuditLog({ filePath: path.join(privateDir, 'audit.jsonl') });
+  const loginRateLimiter = new LoginRateLimiter({ filePath: path.join(privateDir, 'login-attempts.json') });
   if (enableHostedPairing && !reconnectionSupervisor) throw new Error('Hosted pairing requires reconnection');
   const hostedPairing = enableHostedPairing ? new HostedPairing({ access: accessController, authDir }) : null;
   await hostedPairing?.restore();
-  const api = createManagementApi({ authStore: userAuthStore, accessController, auditLog, hostedPairing });
+  const api = createManagementApi({ authStore: userAuthStore, accessController, auditLog, hostedPairing, loginRateLimiter });
   let listening = false;
   return {
-    ownershipStore, userAuthStore, hostedPreferences, groupProtectionStore, sessionManager, connectionManager,
+    ownershipStore, userAuthStore, loginRateLimiter, hostedPreferences, groupProtectionStore, sessionManager, connectionManager,
     pairingManager, accessController, reconnectionSupervisor, auditLog, api,
     async listen(options) {
       if (listening) throw new Error('Management API already listening');
