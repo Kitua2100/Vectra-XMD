@@ -13,6 +13,7 @@ function getClientAddress(req) {
 
 export function createManagementApi({ authStore, accessController, now = () => Date.now(), maxBodyBytes = 2048, auditLog, hostedPairing, loginRateLimiter } = {}) {
   if (!authStore?.authenticate || !authStore?.login || !accessController?.authorize) throw new Error('Authentication store and access controller required');
+  if (loginRateLimiter !== undefined && typeof loginRateLimiter?.consume !== 'function') throw new Error('Invalid login rate limiter');
   const loginAttempts = new Map();
   const audit = (event, fields) => { if (auditLog) void auditLog.record(event, fields).catch(() => {}); };
   const send = (res, code, data) => {
