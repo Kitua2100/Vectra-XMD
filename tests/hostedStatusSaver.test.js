@@ -11,7 +11,7 @@ const ownJid = '254700000001:12@s.whatsapp.net';
 const ownChat = '254700000001@s.whatsapp.net';
 const authorJid = '254700000099@s.whatsapp.net';
 
-function status(id, { type = 'image', fromMe = false, participant = authorJid, timestamp = 1_800_000_000 } = {}) {
+function status(id, { type = 'image', fromMe = false, participant = authorJid, timestamp = Math.floor(Date.now() / 1000) } = {}) {
   return {
     key: { remoteJid: 'status@broadcast', id, participant, fromMe },
     messageTimestamp: timestamp,
@@ -74,8 +74,7 @@ test('status list and save deliver media only to the linked account self-chat', 
     sendMessage: async (jid, payload) => sent.push({ jid, payload })
   };
   const router = createRouter(socket, cache, {
-    download: async () => Buffer.from('original-media'),
-    now: () => 1_800_000_001_000
+    download: async () => Buffer.from('original-media')
   });
 
   const listed = await dispatch(router, 'statuses');
