@@ -30,6 +30,15 @@ code, pairing code, QR image, or session files to anyone.
 > live-account and isolation checks in the production runbook before sharing that URL.
 > Until then, access is limited to the private dashboard setup described below.
 
+## Vercel web platform
+
+The Vercel-ready public web experience is in `web/`. It is intentionally deployed
+separately from the WhatsApp runtime. See
+[the Vercel hybrid deployment guide](deployment/VERCEL_HYBRID.md) for project
+configuration, the Oracle/Vercel boundary, and the staged dashboard rollout.
+Do not deploy the Node.js WhatsApp runtime as a Vercel Function or expose the
+management API directly to the public internet.
+
 ## Deployment
 
 Choose an installation path using the [deployment methods guide](deployment/DEPLOYMENT_METHODS.md), which identifies currently documented methods and hosting targets that are still experimental. For production hosted pairing, service hardening, backups, TLS/Nginx setup, validation gates, and rollback, follow [the production deployment runbook](deployment/PRODUCTION_DEPLOYMENT.md). Do not expose the management listener directly to the internet.
