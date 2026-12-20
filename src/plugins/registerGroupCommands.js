@@ -331,8 +331,6 @@ export function registerGroupCommands(router, socket, { groupProtectionStore, se
       if (setting !== 'status') {
         await getGroupContext(socket, chatJid, senderJid);
       }
-      if (setting === 'kick' || setting === 'warn') {
-      }
       if (setting === 'status') {
         const policy = groupProtectionStore.get(sessionId, chatJid);
         const warningCount = Object.values(policy.warnings).reduce((total, count) => total + count, 0);
