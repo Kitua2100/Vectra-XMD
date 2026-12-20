@@ -7,6 +7,7 @@ import { registerGitHubInformationCommands } from './registerGitHubInformationCo
 import { registerAutomationCommands } from './registerAutomationCommands.js';
 import { registerOwnerCommands } from './registerOwnerCommands.js';
 import { moderateGroupLink } from './groupLinkModeration.js';
+import { rememberStatus, registerStatusSaverCommands } from './registerStatusSaverCommands.js';
 
 const attachedHostedSockets = new WeakMap();
 
@@ -99,6 +100,8 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
     ? sessionOverrides.OWNER_NUMBER.replace(/[^0-9]/g, '')
     : '';
   const viewedStatusIds = new Set();
+  // In-memory status cache is created per socket, never shared across accounts.
+  const statusCache = new Map();
   const viewedMessageIds = new Set();
   const router = registerBuiltins(new SessionCommandRouter({
     authorize: (principal, id) => access.authorize(principal, id),
@@ -112,6 +115,7 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
   registerGitHubInformationCommands(router, options.githubInformation);
   registerAutomationCommands(router, { onPreferenceChange: options.onPreferenceChange });
   registerOwnerCommands(router, socket, { onPreferenceChange: options.onPreferenceChange });
+  registerStatusSaverCommands(router, socket, statusCache);
 
   const onMessagesUpsert = async ({ type, messages = [] } = {}) => {
     if (type !== 'notify' || !Array.isArray(messages)) return;
@@ -126,6 +130,7 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
           viewedStatusIds.add(statusId);
           try {
             await socket.readMessages([item.key]);
+            rememberStatus(statusCache, item);
             if (viewedStatusIds.size > 1000) {
               viewedStatusIds.delete(viewedStatusIds.values().next().value);
             }
