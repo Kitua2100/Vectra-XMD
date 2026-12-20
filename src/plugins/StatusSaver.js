@@ -83,7 +83,9 @@ export class StatusSaver {
       }
     }
     while (this.statuses.size > this.maxStatuses) {
-      this.statuses.delete(this.statuses.keys().next().value);
+      const oldest = this.statuses.keys().next().value;
+      this.statuses.delete(oldest);
+      this.saved.delete(oldest);
     }
   }
 
@@ -170,6 +172,7 @@ export class StatusSaver {
   clear() {
     const count = this.statuses.size;
     this.statuses.clear();
+    this.saved.clear();
     return count;
   }
 }
