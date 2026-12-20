@@ -257,7 +257,7 @@ export function registerGroupCommands(router, socket, { groupProtectionStore, se
     } catch (error) {
       await reply(error.message || 'Unable to join the group. The invite may be invalid, expired, or revoked.');
     }
- , { ownerOnly: true });
+  }, { ownerOnly: true });
 
   router.register('exit', async ({ chatJid, reply }) => {
     if (typeof chatJid !== 'string' || !chatJid.endsWith('@g.us')) {
