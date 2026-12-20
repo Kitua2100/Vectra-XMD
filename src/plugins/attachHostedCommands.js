@@ -62,22 +62,22 @@ function canonicalUserJid(value) {
 // Commands are accepted only from messages sent by the linked account itself.
 // Private commands are restricted to self-chat. Group commands additionally
 // require Baileys' participant field to identify the linked account as sender.
-function getVerifiedCommandChat(key, socket) {
-  if (key?.fromMe !== true || typeof key.remoteJid !== 'string') return null;
+function getVerifiedCommandChat(key, socket, publicMode) {
+  if (typeof key?.remoteJid !== 'string') return null;
   const ownJids = [socket.user?.id, socket.user?.lid].map(canonicalUserJid).filter(Boolean);
   if (!ownJids.length) return null;
   const chat = key.remoteJid;
-  const canonicalChat = canonicalUserJid(chat);
-  if (canonicalChat && ownJids.includes(canonicalChat)) {
-    return { chatJid: chat, isGroup: false };
-  }
-  if (chat.endsWith('@g.us')) {
-    const participant = canonicalUserJid(key.participant);
-    if (participant && ownJids.includes(participant)) {
-      return { chatJid: chat, isGroup: true };
-    }
-  }
-  return null;
+  if (chat === 'status@broadcast' || chat.endsWith('@broadcast') || chat.endsWith('@newsletter')) return null;
+  const isGroup = chat.endsWith('@g.us');
+  const sender = key.fromMe === true
+    ? canonicalUserJid(socket.user?.id) || canonicalUserJid(socket.user?.lid)
+    : canonicalUserJid(isGroup ? key.participant : chat);
+  if (!sender) return null;
+  const isOwner = ownJids.includes(sender);
+  if (key.fromMe === true && !isOwner) return null;
+  if (!isOwner && publicMode !== true) return null;
+  if (!isGroup && key.fromMe === true && !ownJids.includes(canonicalUserJid(chat))) return null;
+  return { chatJid: chat, isGroup, senderJid: sender, isOwner };
 }
 
 function removeListener(ev, event, listener) {
@@ -199,14 +199,10 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
         });
       }
 
-      const context = getVerifiedCommandChat(item?.key, socket);
+      const publicMode = await config.runWithSessionConfig(sessionConfig, () => config.MODE === 'public');
+      const context = getVerifiedCommandChat(item?.key, socket, publicMode);
       if (!context) continue;
-      // In private mode, do not process commands in any group. In public mode,
-      // getVerifiedCommandChat still enforces that the linked account sent it.
-      if (context.isGroup) {
-        const publicMode = await config.runWithSessionConfig(sessionConfig, () => config.MODE === 'public');
-        if (!publicMode) continue;
-      }
+      if (context.isGroup && !publicMode) continue;
       const text = extractText(item.message);
       if (typeof text !== 'string') continue;
       try {
