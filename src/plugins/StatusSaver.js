@@ -71,12 +71,16 @@ export class StatusSaver {
     this.selfJids = new Set(selfJids.map(canonicalJid).filter(Boolean));
     this.statuses = new Map();
     this.saved = new Set();
+    this.saving = new Set();
   }
 
   prune() {
     const cutoff = this.now() - this.ttlMs;
     for (const [id, entry] of this.statuses) {
-      if (entry.timestamp < cutoff) this.statuses.delete(id);
+      if (entry.timestamp < cutoff) {
+        this.statuses.delete(id);
+        this.saved.delete(id);
+      }
     }
     while (this.statuses.size > this.maxStatuses) {
       this.statuses.delete(this.statuses.keys().next().value);
@@ -132,10 +136,11 @@ export class StatusSaver {
     let failed = 0;
     let skipped = 0;
     for (const entry of selected) {
-      if (this.saved.has(entry.id)) {
+      if (this.saved.has(entry.id) || this.saving.has(entry.id)) {
         skipped += 1;
         continue;
       }
+      this.saving.add(entry.id);
       try {
         const downloaded = await this.downloadMedia(entry.item);
         const buffer = Buffer.isBuffer(downloaded)
@@ -155,6 +160,8 @@ export class StatusSaver {
         saved += 1;
       } catch {
         failed += 1;
+      } finally {
+        this.saving.delete(entry.id);
       }
     }
     return { saved, failed, skipped, total: selected.length };
