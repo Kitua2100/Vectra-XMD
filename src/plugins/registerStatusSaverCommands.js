@@ -63,6 +63,7 @@ export function rememberStatus(cache, item, now = Date.now()) {
   const media = mediaDetails(item);
   if (!media) return false;
 
+  pruneExpired(cache, now);
   const createdAt = timestampMs(item, now);
   if (now - createdAt > MAX_STATUS_AGE_MS || createdAt > now + 5 * 60 * 1000) return false;
   const id = item.key.participant + ':' + item.key.id;
@@ -160,8 +161,8 @@ export function registerStatusSaverCommands(router, socket, cache, {
       return;
     }
 
-    const selfJid = socket.user?.id;
-    if (typeof selfJid !== 'string' || !canonicalJid(selfJid)) {
+    const selfJid = context.chatJid;
+    if (typeof selfJid !== 'string' || !isSelfChat(selfJid, socket)) {
       await context.reply('Unable to identify this account’s self-chat. Nothing was saved.');
       return;
     }
