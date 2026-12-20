@@ -27,7 +27,7 @@ export function registerAutomationCommands(router, { onPreferenceChange } = {}) 
       (setting === 'private'
         ? '. Group commands and automatic group reactions/presence are disabled.'
         : '. Owner-issued group commands and enabled group automations are allowed.'));
-  });
+  }, { ownerOnly: true });
 
   for (const [command, key, label] of CONTROLS) {
     router.register(command, async ({ args, reply }) => {
@@ -45,7 +45,7 @@ export function registerAutomationCommands(router, { onPreferenceChange } = {}) 
         return reply('Unable to save this setting. Your previous preference has been restored.');
       }
       return reply(label + ' is now ' + (enabled ? 'ON' : 'OFF') + '.');
-    });
+    }, { ownerOnly: true });
   }
   return router;
 }
