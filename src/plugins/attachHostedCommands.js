@@ -129,6 +129,7 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
 
   const onMessagesUpsert = async ({ type, messages = [] } = {}) => {
     if (type !== 'notify' || !Array.isArray(messages)) return;
+    statusSaver.setSelfJids([socket.user?.id, socket.user?.lid]);
     for (const item of messages) {
       // Status updates are handled only in this session's async config context.
       if (item?.key?.remoteJid === 'status@broadcast') {
