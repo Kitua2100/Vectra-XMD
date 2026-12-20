@@ -74,6 +74,15 @@ export class StatusSaver {
     this.saving = new Set();
   }
 
+  setSelfJids(jids = []) {
+    this.selfJids = new Set(jids.map(canonicalJid).filter(Boolean));
+  }
+
+  isSelfChat(jid) {
+    const canonical = canonicalJid(jid);
+    return Boolean(canonical && this.selfJids.has(canonical));
+  }
+
   prune() {
     const cutoff = this.now() - this.ttlMs;
     for (const [id, entry] of this.statuses) {
