@@ -144,7 +144,7 @@ export function registerStatusSaverCommands(router, socket, cache, {
     }
     let selected;
     if (selection === 'all') selected = statuses;
-    else if (/^[1-9]\\d{0,2}$/.test(selection)) {
+    else if (/^[1-9]\d{0,2}$/.test(selection)) {
       const index = Number(selection) - 1;
       if (index >= statuses.length) {
         await context.reply('That status number is unavailable. Use .statuses to refresh the list.');
