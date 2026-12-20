@@ -2,6 +2,15 @@ const MAX_STATUSES = 100;
 const STATUS_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_MEDIA_BYTES = 64 * 1024 * 1024;
 
+function canonicalJid(value) {
+  if (typeof value !== 'string') return null;
+  const at = value.lastIndexOf('@');
+  if (at <= 0) return null;
+  const user = value.slice(0, at).split(':', 1)[0];
+  const server = value.slice(at + 1);
+  return user && ['s.whatsapp.net', 'lid'].includes(server) ? user + '@' + server : null;
+}
+
 function unwrapMessage(message) {
   let current = message;
   for (let index = 0; index < 5; index += 1) {
@@ -47,7 +56,8 @@ export class StatusSaver {
     now = Date.now,
     maxStatuses = MAX_STATUSES,
     ttlMs = STATUS_TTL_MS,
-    maxMediaBytes = MAX_MEDIA_BYTES
+    maxMediaBytes = MAX_MEDIA_BYTES,
+    selfJids = []
   } = {}) {
     if (typeof downloadMedia !== 'function' || typeof sendMessage !== 'function') {
       throw new Error('Status media download and private delivery functions are required');
@@ -58,6 +68,7 @@ export class StatusSaver {
     this.maxStatuses = maxStatuses;
     this.ttlMs = ttlMs;
     this.maxMediaBytes = maxMediaBytes;
+    this.selfJids = new Set(selfJids.map(canonicalJid).filter(Boolean));
     this.statuses = new Map();
     this.saved = new Set();
   }
@@ -65,7 +76,7 @@ export class StatusSaver {
   prune() {
     const cutoff = this.now() - this.ttlMs;
     for (const [id, entry] of this.statuses) {
-      if (entry.receivedAt < cutoff) this.statuses.delete(id);
+      if (entry.timestamp < cutoff) this.statuses.delete(id);
     }
     while (this.statuses.size > this.maxStatuses) {
       this.statuses.delete(this.statuses.keys().next().value);
@@ -102,8 +113,7 @@ export class StatusSaver {
   }
 
   async save(selector, destinationJid) {
-    if (typeof destinationJid !== 'string' || !destinationJid ||
-        destinationJid === 'status@broadcast' || destinationJid.endsWith('@g.us')) {
+    if (typeof destinationJid !== 'string' || !this.selfJids.has(canonicalJid(destinationJid))) {
       throw new Error('Status media can only be delivered to the linked account self-chat');
     }
     const available = this.list();
