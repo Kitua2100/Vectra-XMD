@@ -13,7 +13,7 @@ export function registerAutomationCommands(router, { onPreferenceChange } = {}) 
     const setting = args.trim().toLowerCase();
     if (!['private', 'public'].includes(setting)) {
       return reply('Usage: .mode private|public\nCurrent mode: ' + config.MODE.toUpperCase() +
-        '\nPrivate: ignores group commands and suppresses automatic group reactions/presence.\nPublic: permits owner-issued group commands and enabled group automations.');
+        '\nPrivate: accepts commands only from the linked account and suppresses group commands/automations.\nPublic: accepts commands from other users in direct chats and groups; group moderation still requires group-admin privileges.');
     }
     const previous = config.MODE;
     config.MODE = setting;
