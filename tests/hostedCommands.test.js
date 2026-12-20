@@ -199,6 +199,23 @@ test('hosted group commands require a verified self-authored group message', asy
   await flush();
   assert.deepEqual(socket.lastParticipantUpdate, [groupJid, ['254700000002@s.whatsapp.net'], 'promote']);
 
+  const otherAdminMessage = {
+    key: { remoteJid: groupJid, participant: '254700000003@s.whatsapp.net', fromMe: false, id: 'public-gpinfo' },
+    message: { conversation: '.gpinfo' }
+  };
+  ev.emit('messages.upsert', { type: 'notify', messages: [otherAdminMessage] });
+  await flush();
+  assert.ok(sent.some(([, payload]) => /Vectra Test Group/.test(payload.text || '')));
+
+  const nonAdminKick = {
+    key: { remoteJid: groupJid, participant: '254700000002@s.whatsapp.net', fromMe: false, id: 'nonadmin-kick' },
+    message: { extendedTextMessage: { text: '.kick @254700000003', contextInfo: { mentionedJid: ['254700000003@s.whatsapp.net'] } } }
+  };
+  ev.emit('messages.upsert', { type: 'notify', messages: [nonAdminKick] });
+  await flush();
+  assert.match(sent.at(-1)[1].text, /Only group admins can use this command/i);
+  assert.deepEqual(socket.lastParticipantUpdate, [groupJid, ['254700000002@s.whatsapp.net'], 'promote']);
+
   const tagall = groupMessage('tagall-1', '.tagall Meeting starts now');
   ev.emit('messages.upsert', { type: 'notify', messages: [tagall] });
   await flush();
