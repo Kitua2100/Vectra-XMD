@@ -110,6 +110,7 @@ Available hosted commands (replace the dot with your configured prefix):
 - **Owner contact and reports:** `.setowner <international-number>`, `.owner`, `.report <message>`, `.bug <message>`, `.request <message>`. Configure the contact separately for each linked account; these commands work only in self-chat.
 - **Automation and mode:** `.mode private|public`, `.autostatus on|off` (aliases: `.autoview`, `.statusview`), `.autoread on|off`, `.alwaysonline on|off`, `.autotyping on|off`, `.autorecording on|off`, `.autoreact on|off`, `.anticall on|off`.
 - **Utilities:** `.cal`, `.calc`, `.ebinary`, `.dbinary`, `.toqr`, `.readqr`.
+- **Status saver:** `.statuses`, `.save <number|all>`, `.statusclear`, `.statussettings`. Saving is manual; status media is downloaded only on request and delivered only to the linked account's self-chat. The temporary per-session index expires after 24 hours and holds at most 100 image/video statuses.
 - **GitHub information:** `.repo`, `.sc`, `.script`, `.githubstalk <username>`, `.ghstalk <username>`.
 - **Group information:** `.gpinfo`, `.ginfo`, `.groupinfo`.
 - **Group administration:** `.tagall`, `.hidetag <message>`,
