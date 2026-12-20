@@ -11,7 +11,7 @@ function getClientAddress(req) {
   return typeof forwardedAddress === 'string' && isIP(forwardedAddress) ? forwardedAddress : remoteAddress;
 }
 
-export function createManagementApi({ authStore, accessController, now = () => Date.now(), maxBodyBytes = 2048, auditLog, hostedPairing } = {}) {
+export function createManagementApi({ authStore, accessController, now = () => Date.now(), maxBodyBytes = 2048, auditLog, hostedPairing, loginRateLimiter } = {}) {
   if (!authStore?.authenticate || !authStore?.login || !accessController?.authorize) throw new Error('Authentication store and access controller required');
   const loginAttempts = new Map();
   const audit = (event, fields) => { if (auditLog) void auditLog.record(event, fields).catch(() => {}); };
@@ -75,12 +75,19 @@ export function createManagementApi({ authStore, accessController, now = () => D
       if (req.method === 'GET' && path === '/health') return send(res, 200, { ok: true, uptimeSeconds: Math.floor(process.uptime()) });
       if (req.method === 'POST' && path === '/auth/login') {
         const key = getClientAddress(req);
-        const recent = (loginAttempts.get(key) || []).filter(t => now() - t < 15 * 60_000);
-        if (recent.length >= 5) { audit('login_throttled'); return send(res, 429, { error: 'Too many login attempts' }); }
-        recent.push(now()); loginAttempts.set(key, recent);
-        if (loginAttempts.size > 1024) {
-          for (const [address, timestamps] of loginAttempts) if (!timestamps.some(t => now() - t < 15 * 60_000)) loginAttempts.delete(address);
-          if (loginAttempts.size > 1024) loginAttempts.delete(loginAttempts.keys().next().value);
+        if (loginRateLimiter) {
+          let allowed;
+          try { allowed = await loginRateLimiter.consume(key); }
+          catch { return send(res, 503, { error: 'Login temporarily unavailable' }); }
+          if (!allowed) { audit('login_throttled'); return send(res, 429, { error: 'Too many login attempts' }); }
+        } else {
+          const recent = (loginAttempts.get(key) || []).filter(t => now() - t < 15 * 60_000);
+          if (recent.length >= 5) { audit('login_throttled'); return send(res, 429, { error: 'Too many login attempts' }); }
+          recent.push(now()); loginAttempts.set(key, recent);
+          if (loginAttempts.size > 1024) {
+            for (const [address, timestamps] of loginAttempts) if (!timestamps.some(t => now() - t < 15 * 60_000)) loginAttempts.delete(address);
+            if (loginAttempts.size > 1024) loginAttempts.delete(loginAttempts.keys().next().value);
+          }
         }
         const body = await readBody(req);
         try { const result = await authStore.login(body.userId, body.password); audit('login_success', { userId: result.userId }); return send(res, 200, result); }
