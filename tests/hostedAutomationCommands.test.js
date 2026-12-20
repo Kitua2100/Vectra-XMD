@@ -18,13 +18,13 @@ test('hosted automation controls update and persist only their session preferenc
   await config.runWithSessionConfig(original, async () => {
     let output = '';
     await router.dispatch({
-      principal: 'alice', sessionId: 'alice', text: '.autotyping on',
+      principal: 'alice', sessionId: 'alice', text: '.autotyping on', isOwner: true,
       reply: value => { output = value; }
     });
     assert.match(output, /now ON/);
     assert.equal(config.AUTO_TYPING, true);
     await router.dispatch({
-      principal: 'alice', sessionId: 'alice', text: '.autotyping off',
+      principal: 'alice', sessionId: 'alice', text: '.autotyping off', isOwner: true,
       reply: value => { output = value; }
     });
     assert.match(output, /now OFF/);
@@ -41,12 +41,12 @@ test('hosted automation controls reject invalid values and roll back failed pers
   await config.runWithSessionConfig(config.createSessionConfig(), async () => {
     let output = '';
     await router.dispatch({
-      principal: 'alice', sessionId: 'alice', text: '.anticall maybe',
+      principal: 'alice', sessionId: 'alice', text: '.anticall maybe', isOwner: true,
       reply: value => { output = value; }
     });
     assert.match(output, /Usage:/);
     await router.dispatch({
-      principal: 'alice', sessionId: 'alice', text: '.anticall on',
+      principal: 'alice', sessionId: 'alice', text: '.anticall on', isOwner: true,
       reply: value => { output = value; }
     });
     assert.match(output, /Unable to save/);
