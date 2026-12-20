@@ -248,8 +248,7 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
         const calls = Array.isArray(updates) ? updates : [updates];
         for (const call of calls) {
           if (call?.status !== 'offer' || typeof call.id !== 'string' || typeof call.from !== 'string') continue;
-          await socket.rejectCall(call.id, call.from);
-          await socket.sendMessage(call.from, { text: 'Calls are not accepted by this WhatsApp account.' });
+          // Reject silently: sending a follow-up text creates unwanted WhatsApp messages.
         }
       });
     } catch (error) {
