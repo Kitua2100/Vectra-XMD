@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { StatusSaver } from '../src/plugins/StatusSaver.js';
 
-function status(id, { fromMe = false, participant = '254700000001@s.whatsapp.net', type = 'image', caption = '', timestamp = Date.now() } = {}) {
+function status(id, { fromMe = false, participant = '254700000001@s.whatsapp.net', type = 'image', caption = '', timestamp = Date.now(), fileLength } = {}) {
   const media = type === 'video'
     ? { mimetype: 'video/mp4', caption }
     : { mimetype: 'image/jpeg', caption };
+  if (fileLength !== undefined) media.fileLength = fileLength;
   return {
     key: { remoteJid: 'status@broadcast', participant, fromMe, id },
     messageTimestamp: Math.floor(timestamp / 1000),
@@ -106,6 +107,20 @@ test('concurrent save requests do not download or deliver the same status twice'
   assert.equal((await first).saved, 1);
   assert.equal(downloads.length, 1);
   assert.equal(sent.length, 1);
+});
+
+test('rejects advertised oversized media before downloading it', async () => {
+  const { saver, downloads, sent } = makeSaver({
+    maxMediaBytes: 4,
+    downloadMedia: async item => {
+      downloads.push(item);
+      return Buffer.alloc(5);
+    }
+  });
+  saver.capture(status('advertised-large', { fileLength: 5 }));
+  assert.equal((await saver.save('1', '254700000000@s.whatsapp.net')).failed, 1);
+  assert.equal(downloads.length, 0);
+  assert.equal(sent.length, 0);
 });
 
 test('rejects media larger than the configured safety limit', async () => {
