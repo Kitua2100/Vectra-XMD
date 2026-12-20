@@ -108,6 +108,7 @@ Available hosted commands (replace the dot with your configured prefix):
 
 - **General:** `.ping`, `.help`, `.menu`, `.commands`, `.alive`, `.uptime`, `.runtime`, `.info`, `.setprefix <prefix>`.
 - **Owner contact and reports:** `.setowner <international-number>`, `.owner`, `.report <message>`, `.bug <message>`, `.request <message>`. Configure the contact separately for each linked account; these commands work only in self-chat.
+- **Status saver:** `.statuses`, `.save <number|all>`, `.statusclear`, `.statussettings` (manual-only; saved media is delivered to the linked account's own self-chat).
 - **Automation and mode:** `.mode private|public`, `.autostatus on|off` (aliases: `.autoview`, `.statusview`), `.autoread on|off`, `.alwaysonline on|off`, `.autotyping on|off`, `.autorecording on|off`, `.autoreact on|off`, `.anticall on|off`.
 - **Utilities:** `.cal`, `.calc`, `.ebinary`, `.dbinary`, `.toqr`, `.readqr`.
 - **GitHub information:** `.repo`, `.sc`, `.script`, `.githubstalk <username>`, `.ghstalk <username>`.
@@ -117,7 +118,7 @@ Available hosted commands (replace the dot with your configured prefix):
   `.join <WhatsApp-invite-link-or-code>` (run in self-chat), `.exit` (run inside the group Vectra should leave), `.linkgc`, `.grouplink`, `.invite` (share link in group) or `.invite <international-number>` (send privately), `.add <international-number>`,
   `.revoke`, `.revokelink`, `.setdesc <description>`, `.setgroupname <name>`, `.group open|close`.
 
-Automatic status viewing is enabled by default for hosted sessions. Use `.autostatus off` to stop marking contacts' WhatsApp statuses as viewed, and `.autostatus on` to enable it again. Auto-read is disabled by default; use `.autoread on` to mark incoming private and group messages as read, or `.autoread off` to disable it. Both preferences are saved per hosted session and restored after reconnects and service restarts.
+The status saver indexes recent image and video status references separately for each linked session. Use `.statuses` to list available statuses, `.save 1` to save one, or `.save all` to save all currently available items. Media is downloaded only after an explicit save command and is delivered only to the linked account's own self-chat; no message, reply, mention, or notification is sent to the status owner. Automatic saving is disabled. The temporary index is memory-only, capped at 100 items, and expires entries after 24 hours; save media before the status expires. `.statusclear` clears the temporary index without deleting media already delivered to self-chat.\n\nAutomatic status viewing is enabled by default for hosted sessions. Use `.autostatus off` to stop marking contacts' WhatsApp statuses as viewed, and `.autostatus on` to enable it again. Auto-read is disabled by default; use `.autoread on` to mark incoming private and group messages as read, or `.autoread off` to disable it. Both preferences are saved per hosted session and restored after reconnects and service restarts.
 
 Commands in private chats must be sent by the linked account to its own
 self-chat. Group commands must be sent by the linked account in the target
