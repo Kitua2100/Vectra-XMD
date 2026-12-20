@@ -9,7 +9,7 @@ function status(id, { fromMe = false, participant = '254700000001@s.whatsapp.net
   return {
     key: { remoteJid: 'status@broadcast', participant, fromMe, id },
     messageTimestamp: Math.floor(Date.now() / 1000),
-    message: { [type === 'video' ? 'videoMessage' : 'imageMessage']: media }
+    message: type === 'text' ? { conversation: 'text status' } : { [type === 'video' ? 'videoMessage' : 'imageMessage']: media }
   };
 }
 
@@ -19,6 +19,7 @@ function makeSaver(options = {}) {
   const saver = new StatusSaver({
     downloadMedia: async item => { downloads.push(item); return Buffer.from('media-' + item.key.id); },
     sendMessage: async (...args) => sent.push(args),
+    selfJids: ['254700000000@s.whatsapp.net'],
     ...options
   });
   return { saver, downloads, sent };
@@ -38,7 +39,7 @@ test('saves selected status only to the supplied self-chat and preserves media t
   const { saver, sent, downloads } = makeSaver();
   saver.capture(status('photo', { caption: 'Original caption' }));
   saver.capture(status('clip', { type: 'video' }));
-  const result = await saver.save('2', '254700000000@s.whatsapp.net');
+  const result = await saver.save('1', '254700000000@s.whatsapp.net');
   assert.deepEqual(result, { saved: 1, failed: 0, skipped: 0, total: 1 });
   assert.equal(downloads.length, 1);
   assert.equal(sent.length, 1);
