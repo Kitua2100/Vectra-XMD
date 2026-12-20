@@ -11,9 +11,7 @@ function canonicalJid(value) {
 export function registerStatusCommands(router, statusSaver, { selfJids = [] } = {}) {
   if (!statusSaver) throw new Error('Status saver is required');
   const prefix = () => typeof router.prefix === 'function' ? router.prefix() : router.prefix;
-  const ownJids = new Set(selfJids.map(canonicalJid).filter(Boolean));
-  const selfChatOnly = ({ chatJid, isGroup }) => !isGroup &&
-    typeof chatJid === 'string' && ownJids.has(canonicalJid(chatJid));
+  const selfChatOnly = ({ chatJid, isGroup }) => !isGroup && statusSaver.isSelfChat(chatJid);
 
   router.register('statuses', async ({ reply, chatJid, isGroup }) => {
     if (!selfChatOnly({ chatJid, isGroup })) return;
@@ -42,7 +40,7 @@ export function registerStatusCommands(router, statusSaver, { selfJids = [] } = 
     return reply(parts.join('\n'));
   });
 
-  router.register('statusclear', async ({ reply, isGroup }) => {
+  router.register('statusclear', async ({ reply, chatJid, isGroup }) => {
     if (!selfChatOnly({ chatJid, isGroup })) return;
     const count = statusSaver.clear();
     return reply(`Cleared ${count} temporary status entr${count === 1 ? 'y' : 'ies'}. This does not delete media already saved in your self-chat.`);
