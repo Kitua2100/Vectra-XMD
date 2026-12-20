@@ -109,6 +109,7 @@ Available hosted commands (replace the dot with your configured prefix):
 - **General:** `.ping`, `.help`, `.menu`, `.commands`, `.alive`, `.uptime`, `.runtime`, `.info`, `.setprefix <prefix>`.
 - **Owner contact and reports:** `.setowner <international-number>`, `.owner`, `.report <message>`, `.bug <message>`, `.request <message>`. Configure the contact separately for each linked account; these commands work only in self-chat.
 - **Automation and mode:** `.mode private|public`, `.autostatus on|off` (aliases: `.autoview`, `.statusview`), `.autoread on|off`, `.alwaysonline on|off`, `.autotyping on|off`, `.autorecording on|off`, `.autoreact on|off`, `.anticall on|off`.
+- **Status saver:** `.statuses` lists recently viewed photo/video statuses, `.save <number>` saves one, `.save all` saves all cached items, `.statusclear` clears the temporary cache, and `.statussettings` shows its privacy settings. Saving is manual only; media is delivered only to the linked account's self-chat. Status cache is isolated per session, held in memory for up to 24 hours, and never sends commands or notifications to status owners.
 - **Utilities:** `.cal`, `.calc`, `.ebinary`, `.dbinary`, `.toqr`, `.readqr`.
 - **GitHub information:** `.repo`, `.sc`, `.script`, `.githubstalk <username>`, `.ghstalk <username>`.
 - **Group information:** `.gpinfo`, `.ginfo`, `.groupinfo`.
