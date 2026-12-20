@@ -29,7 +29,7 @@ function isAdmin(participant) {
   return participant?.admin === 'admin' || participant?.admin === 'superadmin';
 }
 
-async function getGroupContext(socket, chatJid) {
+async function getGroupContext(socket, chatJid, senderJid) {
   if (typeof chatJid !== 'string' || !chatJid.endsWith('@g.us')) {
     throw new Error('Use this command inside a WhatsApp group.');
   }
@@ -38,6 +38,9 @@ async function getGroupContext(socket, chatJid) {
   const ownJids = [socket.user?.id, socket.user?.lid].map(canonicalJid).filter(Boolean);
   const bot = metadata.participants.find(item => ownJids.includes(canonicalJid(item.id)));
   if (!isAdmin(bot)) throw new Error('Vectra must be a group admin to use this command.');
+  const requesterJid = canonicalJid(senderJid);
+  const requester = requesterJid && metadata.participants.find(item => canonicalJid(item.id) === requesterJid);
+  if (!isAdmin(requester)) throw new Error('Only group admins can use this command.');
   return metadata;
 }
 
@@ -90,7 +93,7 @@ function formatDate(timestamp) {
 }
 
 export function registerGroupCommands(router, socket, { groupProtectionStore, sessionId } = {}) {
-  const groupInfo = async ({ chatJid, reply }) => {
+  const groupInfo = async ({ chatJid, senderJid, reply }) => {
     try {
       if (typeof chatJid !== 'string' || !chatJid.endsWith('@g.us')) throw new Error('Use .gpinfo inside a WhatsApp group.');
       const metadata = await socket.groupMetadata(chatJid);
@@ -106,9 +109,9 @@ export function registerGroupCommands(router, socket, { groupProtectionStore, se
   router.register('gpinfo', groupInfo);
   router.register('ginfo', groupInfo);
   router.register('groupinfo', groupInfo);
-  router.register('tagall', async ({ chatJid, args, message, reply }) => {
+  router.register('tagall', async ({ chatJid, senderJid, args, message, reply }) => {
     try {
-      const metadata = await getGroupContext(socket, chatJid);
+      const metadata = await getGroupContext(socket, chatJid, senderJid);
       const members = metadata.participants.slice(0, MAX_GROUP_MENTIONS);
       const mentions = members.map(item => item.id);
       const roster = members.map(item => `@${item.id.split('@')[0]}`).join('\\n');
@@ -169,7 +172,7 @@ export function registerGroupCommands(router, socket, { groupProtectionStore, se
   registerParticipantAction('kick', 'remove', 'Removal');
   registerParticipantAction('remove', 'remove', 'Removal');
   let lastInviteAt = 0;
-  const sendGroupLink = async ({ chatJid, reply }) => {
+  const sendGroupLink = async ({ chatJid, senderJid, reply }) => {
     try {
       const metadata = await getGroupContext(socket, chatJid);
       if (typeof socket.groupInviteCode !== 'function') throw new Error('WhatsApp invite links are unavailable.');
@@ -224,7 +227,7 @@ export function registerGroupCommands(router, socket, { groupProtectionStore, se
   router.register('invite', context => sendInvite(context, { allowGroupShare: true }));
   router.register('add', context => sendInvite(context));
 
-  router.register('join', async ({ chatJid, args, reply }) => {
+  router.register('join', async ({ chatJid, senderJid, args, reply }) => {
     try {
       const ownJids = [socket.user?.id, socket.user?.lid].map(canonicalJid).filter(Boolean);
       if (!ownJids.includes(canonicalJid(chatJid))) {
@@ -274,7 +277,7 @@ export function registerGroupCommands(router, socket, { groupProtectionStore, se
     }
   });
 
-  const revokeGroupLink = async ({ chatJid, reply }) => {
+  const revokeGroupLink = async ({ chatJid, senderJid, reply }) => {
     try {
       await getGroupContext(socket, chatJid);
       if (typeof socket.groupRevokeInvite !== 'function') throw new Error('WhatsApp invite-link revocation is unavailable.');
@@ -313,7 +316,7 @@ export function registerGroupCommands(router, socket, { groupProtectionStore, se
     }
   });
 
-  router.register('antilink', async ({ chatJid, args, reply }) => {
+  router.register('antilink', async ({ chatJid, senderJid, args, reply }) => {
     try {
       if (!groupProtectionStore || typeof sessionId !== 'string') {
         throw new Error('Anti-link protection storage is unavailable.');
@@ -347,7 +350,7 @@ export function registerGroupCommands(router, socket, { groupProtectionStore, se
     }
   });
 
-  router.register('group', async ({ chatJid, args, reply }) => {
+  router.register('group', async ({ chatJid, senderJid, args, reply }) => {
     try {
       await getGroupContext(socket, chatJid);
       const setting = args.trim().toLowerCase();
