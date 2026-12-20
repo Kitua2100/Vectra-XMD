@@ -37,8 +37,9 @@ test('captures own and other image/video statuses without downloading media', ()
 
 test('saves selected status only to the supplied self-chat and preserves media type and caption', async () => {
   const { saver, sent, downloads } = makeSaver();
-  saver.capture(status('photo', { caption: 'Original caption' }));
-  saver.capture(status('clip', { type: 'video' }));
+  const timestamp = Date.now();
+  saver.capture(status('photo', { caption: 'Original caption', timestamp }));
+  saver.capture(status('clip', { type: 'video', timestamp }));
   const result = await saver.save('1', '254700000000@s.whatsapp.net');
   assert.deepEqual(result, { saved: 1, failed: 0, skipped: 0, total: 1 });
   assert.equal(downloads.length, 1);
