@@ -36,7 +36,7 @@ export class LoginRateLimiter {
   }
 
   async load() {
-    if ( (this.loaded) ) return;
+    if (this.loaded) return;
     let data;
     try {
       data = JSON.parse(await fs.readFile(this.filePath, 'utf8'));
