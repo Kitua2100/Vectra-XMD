@@ -98,7 +98,7 @@ test('hosted anti-call rejects call offers only when enabled and detaches on clo
   ]);
   await flush();
   assert.deepEqual(rejected, [['call-1', '254700000001@s.whatsapp.net']]);
-  assert.match(sent[0][1].text, /Calls are not accepted/);
+  assert.equal(sent.length, 0, 'anti-call must not send an automatic chat message');
 
   ev.emit('connection.update', { connection: 'close' });
   assert.equal(ev.listenerCount('call'), 0);
