@@ -247,6 +247,7 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
     removeListener(socket.ev, 'messages.upsert', onMessagesUpsert);
     removeListener(socket.ev, 'connection.update', onConnectionUpdate);
     removeListener(socket.ev, 'call', onCall);
+    statusCache.clear();
     attachedHostedSockets.delete(socket);
   };
 
