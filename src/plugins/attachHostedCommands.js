@@ -263,7 +263,8 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
         const calls = Array.isArray(updates) ? updates : [updates];
         for (const call of calls) {
           if (call?.status !== 'offer' || typeof call.id !== 'string' || typeof call.from !== 'string') continue;
-          // Reject silently: sending a follow-up text creates unwanted WhatsApp messages.
+          await socket.rejectCall(call.id, call.from);
+          // Reject silently: do not send a follow-up WhatsApp message.
         }
       });
     } catch (error) {
