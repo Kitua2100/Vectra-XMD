@@ -37,6 +37,7 @@ test('demote resolves the participant from a replied-to full Baileys WAMessage',
 
   await handlers.get('demote')({
     chatJid: '1234567890-123456@g.us',
+    senderJid: '254700000000@s.whatsapp.net',
     args: '',
     message,
     reply: async value => replies.push(value)
