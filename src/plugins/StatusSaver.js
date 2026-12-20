@@ -35,6 +35,25 @@ function mediaDetails(item) {
   return null;
 }
 
+function declaredMediaBytes(media) {
+  const raw = media?.fileLength;
+  if (raw === undefined || raw === null) return null;
+  let value;
+  try {
+    if (typeof raw === 'bigint') value = raw;
+    else {
+      const text = typeof raw === 'number'
+        ? (Number.isSafeInteger(raw) ? String(raw) : '')
+        : typeof raw === 'string' ? raw : String(raw);
+      if (!/^\\d+$/.test(text)) return null;
+      value = BigInt(text);
+    }
+  } catch {
+    return null;
+  }
+  return value >= 0n ? value : null;
+}
+
 function timestampMs(item, now) {
   const raw = item?.messageTimestamp;
   let seconds;
@@ -153,6 +172,14 @@ export class StatusSaver {
       }
       this.saving.add(entry.id);
       try {
+        const sourceMedia = mediaDetails(entry.item)?.media;
+        const declaredBytes = declaredMediaBytes(sourceMedia);
+        // Reject media with an advertised size above the limit before Baileys
+        // allocates a complete buffer. The downloaded buffer is checked again
+        // because remote metadata is not trusted.
+        if (declaredBytes !== null && declaredBytes > BigInt(this.maxMediaBytes)) {
+          throw new Error('Declared status media size exceeds the safety limit');
+        }
         const downloaded = await this.downloadMedia(entry.item);
         const buffer = Buffer.isBuffer(downloaded)
           ? downloaded
@@ -160,7 +187,7 @@ export class StatusSaver {
         if (!buffer?.length || buffer.length > this.maxMediaBytes) {
           throw new Error('Unsupported or oversized status media');
         }
-        const content = mediaDetails(entry.item)?.media;
+        const content = sourceMedia;
         const payload = entry.type === 'image'
           ? { image: buffer, mimetype: content?.mimetype || 'image/jpeg', ...(entry.caption ? { caption: entry.caption } : {}) }
           : { video: buffer, mimetype: content?.mimetype || 'video/mp4', ...(entry.caption ? { caption: entry.caption } : {}), ...(content?.gifPlayback === true ? { gifPlayback: true } : {}) };
