@@ -257,7 +257,7 @@ export function registerGroupCommands(router, socket, { groupProtectionStore, se
     } catch (error) {
       await reply(error.message || 'Unable to join the group. The invite may be invalid, expired, or revoked.');
     }
-  });
+ , { ownerOnly: true });
 
   router.register('exit', async ({ chatJid, reply }) => {
     if (typeof chatJid !== 'string' || !chatJid.endsWith('@g.us')) {
@@ -303,7 +303,7 @@ export function registerGroupCommands(router, socket, { groupProtectionStore, se
     }
   });
 
-  router.register('setgroupname', async ({ chatJid, args, reply }) => {
+  router.register('setgroupname', async ({ chatJid, senderJid, args, reply }) => {
     try {
       await getGroupContext(socket, chatJid, senderJid);
       const subject = args.trim();
