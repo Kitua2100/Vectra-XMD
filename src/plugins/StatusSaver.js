@@ -45,7 +45,7 @@ function declaredMediaBytes(media) {
       const text = typeof raw === 'number'
         ? (Number.isSafeInteger(raw) ? String(raw) : '')
         : typeof raw === 'string' ? raw : String(raw);
-      if (!/^\\d+$/.test(text)) return null;
+      if (!/^\d+$/.test(text)) return null;
       value = BigInt(text);
     }
   } catch {
