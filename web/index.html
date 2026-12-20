@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090d18">
+  <meta name="description" content="Vectra-XMD — an independent, secure WhatsApp automation platform with multi-user session management.">
+  <title>Vectra-XMD — Control your connections</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Vectra-XMD home"><span class="brand-mark">V</span><span>VECTRA<span class="muted">-XMD</span></span></a>
+    <nav aria-label="Main navigation"><a href="#features">Features</a><a href="#architecture">Architecture</a><a class="nav-cta" href="https://pair.jamrosea.duckdns.org/pair/">Pair WhatsApp <span aria-hidden="true">↗</span></a></nav>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="eyebrow"><span class="pulse"></span> INDEPENDENT · MULTI-USER · SECURITY-FIRST</div>
+      <h1>Your WhatsApp.<br><span>Under your control.</span></h1>
+      <p class="lead">A modular WhatsApp automation platform built for people who want capable tools, clear ownership and secure session management.</p>
+      <div class="hero-actions"><a class="button primary" href="https://pair.jamrosea.duckdns.org/pair/">Connect WhatsApp <span aria-hidden="true">↗</span></a><a class="button secondary" href="#features">Explore the platform</a></div>
+      <p class="fine">Pair only accounts you own or are explicitly authorized to manage. Never share pairing codes or QR images.</p>
+      <div class="hero-panel" aria-label="Platform overview">
+        <div class="panel-head"><span><i></i><i></i><i></i></span><span>VECTRA / PLATFORM OVERVIEW</span><b>HYBRID CLOUD</b></div>
+        <div class="panel-body">
+          <div class="metric"><small>SESSION OWNERSHIP</small><strong>Isolated</strong><span>Per-user access boundaries</span></div>
+          <div class="metric"><small>CONTROL PLANE</small><strong>Protected</strong><span>Authenticated management</span></div>
+          <div class="metric"><small>RUNTIME</small><strong>Always-on</strong><span>Persistent server process</span></div>
+        </div>
+        <div class="panel-foot"><span class="status-dot"></span> Hybrid architecture · Vercel + Oracle</div>
+      </div>
+    </section>
+    <section class="section" id="features">
+      <div class="section-kicker">BUILT FOR CONTROL</div><h2>One platform. Clear boundaries.</h2>
+      <div class="feature-grid">
+        <article class="feature"><div class="feature-icon">01</div><h3>Multi-user sessions</h3><p>Keep account sessions separated, with ownership enforced by the backend.</p></article>
+        <article class="feature"><div class="feature-icon">02</div><h3>Flexible pairing</h3><p>Use QR or phone-number pairing through the dedicated pairing service.</p></article>
+        <article class="feature"><div class="feature-icon">03</div><h3>Central control center</h3><p>A browser dashboard for authorized users, designed around secure sign-in and scoped access.</p></article>
+        <article class="feature"><div class="feature-icon">04</div><h3>Security-first operations</h3><p>Private credentials, restricted management routes, and careful deployment practices.</p></article>
+      </div>
+    </section>
+    <section class="section architecture" id="architecture">
+      <div><div class="section-kicker">HYBRID BY DESIGN</div><h2>The right workload<br>on the right platform.</h2><p>Vercel delivers the public web experience. The Oracle server continues to own WhatsApp connections, persistent credentials and background work. The management plane stays behind authentication and explicit network controls.</p></div>
+      <div class="stack">
+        <div class="stack-card"><span class="stack-tag">01 / WEB</span><strong>Vercel</strong><small>Public website · dashboard frontend</small></div>
+        <div class="stack-line"></div>
+        <div class="stack-card"><span class="stack-tag">02 / API + RUNTIME</span><strong>Oracle VPS</strong><small>Pairing gateway · session workers · management API</small></div>
+        <div class="stack-line"></div>
+        <div class="stack-card"><span class="stack-tag">03 / PRIVATE DATA</span><strong>Persistent storage</strong><small>Encrypted backups · auth state · user settings</small></div>
+      </div>
+    </section>
+    <section class="closing"><div class="section-kicker">GET STARTED</div><h2>Connect with confidence.</h2><p>Link an authorized WhatsApp account using the dedicated pairing page.</p><a class="button primary" href="https://pair.jamrosea.duckdns.org/pair/">Open pairing page <span aria-hidden="true">↗</span></a></section>
+  </main>
+  <footer><a class="brand" href="/"><span class="brand-mark">V</span><span>VECTRA<span class="muted">-XMD</span></span></a><span>Independent project · Use responsibly</span><span>© <span id="year">2026</span> Vectra-XMD</span></footer>
+  <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+</body>
+</html>
