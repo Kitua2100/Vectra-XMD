@@ -46,7 +46,7 @@ export function registerStatusCommands(router, statusSaver, { selfJids = [] } = 
     return reply(`Cleared ${count} temporary status entr${count === 1 ? 'y' : 'ies'}. This does not delete media already saved in your self-chat.`);
   });
 
-  router.register('statussettings', async ({ reply, isGroup }) => {
+  router.register('statussettings', async ({ reply, chatJid, isGroup }) => {
     if (!selfChatOnly({ chatJid, isGroup })) return;
     return reply(
       '*Status saver settings*\n' +
