@@ -2,13 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { StatusSaver } from '../src/plugins/StatusSaver.js';
 
-function status(id, { fromMe = false, participant = '254700000001@s.whatsapp.net', type = 'image', caption = '' } = {}) {
+function status(id, { fromMe = false, participant = '254700000001@s.whatsapp.net', type = 'image', caption = '', timestamp = Date.now() } = {}) {
   const media = type === 'video'
     ? { mimetype: 'video/mp4', caption }
     : { mimetype: 'image/jpeg', caption };
   return {
     key: { remoteJid: 'status@broadcast', participant, fromMe, id },
-    messageTimestamp: Math.floor(Date.now() / 1000),
+    messageTimestamp: Math.floor(timestamp / 1000),
     message: type === 'text' ? { conversation: 'text status' } : { [type === 'video' ? 'videoMessage' : 'imageMessage']: media }
   };
 }
@@ -71,9 +71,9 @@ test('does not redownload duplicate saves and reports expired media failures', a
 test('expires old entries and enforces a bounded cache', async () => {
   let now = 1_800_000_000_000;
   const { saver } = makeSaver({ now: () => now, ttlMs: 1000, maxStatuses: 2 });
-  saver.capture(status('one'));
-  saver.capture(status('two'));
-  saver.capture(status('three'));
+  saver.capture(status('one', { timestamp: now }));
+  saver.capture(status('two', { timestamp: now }));
+  saver.capture(status('three', { timestamp: now }));
   assert.equal(saver.list().length, 2);
   now += 1001;
   assert.equal(saver.list().length, 0);
