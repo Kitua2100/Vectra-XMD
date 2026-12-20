@@ -26,7 +26,7 @@ export function registerAutomationCommands(router, { onPreferenceChange } = {}) 
     return reply('Vectra mode is now ' + setting.toUpperCase() +
       (setting === 'private'
         ? '. Group commands and automatic group reactions/presence are disabled.'
-        : '. Owner-issued group commands and enabled group automations are allowed.'));
+        : '. Public users can issue permitted commands in direct chats and groups; group-management commands still require both the requester and Vectra to be group admins.'));
   }, { ownerOnly: true });
 
   for (const [command, key, label] of CONTROLS) {
