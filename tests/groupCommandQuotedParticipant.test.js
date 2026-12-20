@@ -55,6 +55,7 @@ test('demote continues to resolve participants from an inner proto message', asy
   const { handlers, calls } = makeHarness();
   await handlers.get('demote')({
     chatJid: '1234567890-123456@g.us',
+    senderJid: '254700000000@s.whatsapp.net',
     args: '',
     message: {
       extendedTextMessage: {
