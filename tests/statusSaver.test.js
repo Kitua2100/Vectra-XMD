@@ -117,3 +117,11 @@ test('rejects media larger than the configured safety limit', async () => {
   assert.equal((await saver.save('1', '254700000000@s.whatsapp.net')).failed, 1);
   assert.equal(sent.length, 0);
 });
+
+
+test('status saver can bind its self-chat identity after the socket connects', async () => {
+  const { saver } = makeSaver({ selfJids: [] });
+  assert.equal(saver.isSelfChat('254700000000@s.whatsapp.net'), false);
+  saver.setSelfJids(['254700000000:12@s.whatsapp.net']);
+  assert.equal(saver.isSelfChat('254700000000@s.whatsapp.net'), true);
+});
