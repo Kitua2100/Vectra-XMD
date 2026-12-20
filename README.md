@@ -119,9 +119,7 @@ Available hosted commands (replace the dot with your configured prefix):
 
 Automatic status viewing is enabled by default for hosted sessions. Use `.autostatus off` to stop marking contacts' WhatsApp statuses as viewed, and `.autostatus on` to enable it again. Auto-read is disabled by default; use `.autoread on` to mark incoming private and group messages as read, or `.autoread off` to disable it. Both preferences are saved per hosted session and restored after reconnects and service restarts.
 
-Commands in private chats must be sent by the linked account to its own
-self-chat. Group commands must be sent by the linked account in the target
-group. Vectra must be a group admin for moderation, tagging and group settings changes.
+In **private mode**, commands are accepted only from the linked WhatsApp account in its own self-chat; commands from other users and group commands are ignored. In **public mode**, commands can be sent by other users in direct chats and groups. Group moderation, tagging and group-setting commands still require the requester to be a group admin and Vectra to be a group admin. Owner-only controls such as mode changes, prefix changes, session automation settings, joining groups and leaving groups remain restricted to the linked account owner.
 
 Set `VECTRA_HOSTED_PAIRING=1` on the management process and run it as a
 persistent service. Use [the pairing-only Nginx example](deployment/nginx-pairing.conf.example)
