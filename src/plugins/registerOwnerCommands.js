@@ -36,7 +36,7 @@ export function registerOwnerCommands(router, socket, { onPreferenceChange } = {
       return reply('Unable to save the owner contact. Your previous setting has been restored.');
     }
     return reply('Owner contact saved for this WhatsApp session.');
-  });
+  }, { ownerOnly: true });
 
   router.register('owner', async ({ chatJid, isGroup, message, reply }) => {
     if (!await privateChatOnly(isGroup, reply)) return;
@@ -61,7 +61,7 @@ export function registerOwnerCommands(router, socket, { onPreferenceChange } = {
     } catch {
       await reply('Unable to send the owner contact right now.');
     }
-  });
+  }, { ownerOnly: true });
 
   const submitReport = async ({ args, chatJid, isGroup, message, reply }, kind) => {
     if (!await privateChatOnly(isGroup, reply)) return;
@@ -106,9 +106,9 @@ export function registerOwnerCommands(router, socket, { onPreferenceChange } = {
     }
   };
 
-  router.register('report', context => submitReport(context, 'report'));
-  router.register('bug', context => submitReport(context, 'bug'));
-  router.register('request', context => submitReport(context, 'request'));
+  router.register('report', context => submitReport(context, 'report'), { ownerOnly: true });
+  router.register('bug', context => submitReport(context, 'bug'), { ownerOnly: true });
+  router.register('request', context => submitReport(context, 'request'), { ownerOnly: true });
   return router;
 }
 
