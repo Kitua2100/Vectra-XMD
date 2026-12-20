@@ -1,0 +1,160 @@
+const MAX_STATUSES = 100;
+const STATUS_TTL_MS = 24 * 60 * 60 * 1000;
+const MAX_MEDIA_BYTES = 64 * 1024 * 1024;
+
+function unwrapMessage(message) {
+  let current = message;
+  for (let index = 0; index < 5; index += 1) {
+    const wrapped = current?.ephemeralMessage?.message
+      ?? current?.viewOnceMessage?.message
+      ?? current?.viewOnceMessageV2?.message
+      ?? current?.documentWithCaptionMessage?.message;
+    if (!wrapped) break;
+    current = wrapped;
+  }
+  return current ?? {};
+}
+
+function mediaDetails(item) {
+  const content = unwrapMessage(item?.message);
+  if (content.imageMessage) {
+    return { type: 'image', media: content.imageMessage };
+  }
+  if (content.videoMessage) {
+    return { type: 'video', media: content.videoMessage };
+  }
+  return null;
+}
+
+function timestampMs(item, now) {
+  const raw = item?.messageTimestamp;
+  let seconds;
+  if (typeof raw === 'number') seconds = raw;
+  else if (typeof raw === 'bigint') seconds = Number(raw);
+  else if (typeof raw?.toNumber === 'function') seconds = raw.toNumber();
+  else if (typeof raw === 'string' && raw.trim()) seconds = Number(raw);
+  return Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : now;
+}
+
+/**
+ * Per-socket, in-memory status index. It retains message references only;
+ * media is downloaded solely after an explicit .save command.
+ */
+export class StatusSaver {
+  constructor({
+    downloadMedia,
+    sendMessage,
+    now = Date.now,
+    maxStatuses = MAX_STATUSES,
+    ttlMs = STATUS_TTL_MS,
+    maxMediaBytes = MAX_MEDIA_BYTES
+  } = {}) {
+    if (typeof downloadMedia !== 'function' || typeof sendMessage !== 'function') {
+      throw new Error('Status media download and private delivery functions are required');
+    }
+    this.downloadMedia = downloadMedia;
+    this.sendMessage = sendMessage;
+    this.now = now;
+    this.maxStatuses = maxStatuses;
+    this.ttlMs = ttlMs;
+    this.maxMediaBytes = maxMediaBytes;
+    this.statuses = new Map();
+    this.saved = new Set();
+  }
+
+  prune() {
+    const cutoff = this.now() - this.ttlMs;
+    for (const [id, entry] of this.statuses) {
+      if (entry.receivedAt < cutoff) this.statuses.delete(id);
+    }
+    while (this.statuses.size > this.maxStatuses) {
+      this.statuses.delete(this.statuses.keys().next().value);
+    }
+  }
+
+  capture(item) {
+    const key = item?.key;
+    if (key?.remoteJid !== 'status@broadcast' ||
+        typeof key.id !== 'string' || !key.id ||
+        (typeof key.participant !== 'string' && key.fromMe !== true)) return false;
+    const details = mediaDetails(item);
+    if (!details) return false;
+    const owner = key.fromMe === true ? 'self' : key.participant;
+    const id = owner + ':' + key.id;
+    const receivedAt = this.now();
+    this.statuses.delete(id);
+    this.statuses.set(id, {
+      id,
+      item,
+      type: details.type,
+      caption: typeof details.media.caption === 'string' ? details.media.caption : '',
+      participant: owner,
+      timestamp: timestampMs(item, receivedAt),
+      receivedAt
+    });
+    this.prune();
+    return true;
+  }
+
+  list() {
+    this.prune();
+    return [...this.statuses.values()].sort((a, b) => b.timestamp - a.timestamp);
+  }
+
+  async save(selector, destinationJid) {
+    if (typeof destinationJid !== 'string' || !destinationJid ||
+        destinationJid === 'status@broadcast' || destinationJid.endsWith('@g.us')) {
+      throw new Error('Status media can only be delivered to the linked account self-chat');
+    }
+    const available = this.list();
+    let selected;
+    if (selector === 'all') {
+      selected = available;
+    } else {
+      const index = Number(selector);
+      if (!Number.isSafeInteger(index) || index < 1 || index > available.length) {
+        return { saved: 0, failed: 0, skipped: 0, total: available.length, invalid: true };
+      }
+      selected = [available[index - 1]];
+    }
+
+    let saved = 0;
+    let failed = 0;
+    let skipped = 0;
+    for (const entry of selected) {
+      if (this.saved.has(entry.id)) {
+        skipped += 1;
+        continue;
+      }
+      try {
+        const downloaded = await this.downloadMedia(entry.item);
+        const buffer = Buffer.isBuffer(downloaded)
+          ? downloaded
+          : downloaded instanceof Uint8Array ? Buffer.from(downloaded) : null;
+        if (!buffer?.length || buffer.length > this.maxMediaBytes) {
+          throw new Error('Unsupported or oversized status media');
+        }
+        const content = mediaDetails(entry.item)?.media;
+        const payload = entry.type === 'image'
+          ? { image: buffer, mimetype: content?.mimetype || 'image/jpeg', ...(entry.caption ? { caption: entry.caption } : {}) }
+          : { video: buffer, mimetype: content?.mimetype || 'video/mp4', ...(entry.caption ? { caption: entry.caption } : {}), ...(content?.gifPlayback === true ? { gifPlayback: true } : {}) };
+        // Deliberately no participant mention, quoted status, or send to the
+        // status owner. The only destination is this session's verified self-chat.
+        await this.sendMessage(destinationJid, payload);
+        this.saved.add(entry.id);
+        saved += 1;
+      } catch {
+        failed += 1;
+      }
+    }
+    return { saved, failed, skipped, total: selected.length };
+  }
+
+  clear() {
+    const count = this.statuses.size;
+    this.statuses.clear();
+    return count;
+  }
+}
+
+export default StatusSaver;
