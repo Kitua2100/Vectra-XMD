@@ -54,6 +54,44 @@ function declaredMediaBytes(media) {
   return value >= 0n ? value : null;
 }
 
+async function boundedMediaBuffer(downloaded, maxBytes) {
+  if (Buffer.isBuffer(downloaded) || downloaded instanceof Uint8Array) {
+    const buffer = Buffer.isBuffer(downloaded) ? downloaded : Buffer.from(downloaded);
+    if (!buffer.length || buffer.length > maxBytes) {
+      throw new Error('Unsupported or oversized status media');
+    }
+    return buffer;
+  }
+  if (!downloaded || typeof downloaded[Symbol.asyncIterator] !== 'function') {
+    throw new Error('Unsupported or oversized status media');
+  }
+
+  // Consume the Baileys stream incrementally. The buffer grows only as data
+  // arrives and can never exceed maxBytes, even when fileLength is absent or false.
+  let buffer = Buffer.allocUnsafe(Math.min(maxBytes, 64 * 1024));
+  let size = 0;
+  for await (const chunk of downloaded) {
+    if (!(Buffer.isBuffer(chunk) || chunk instanceof Uint8Array)) {
+      throw new Error('Unsupported status media stream chunk');
+    }
+    if (!chunk.length) continue;
+    if (size + chunk.length > maxBytes) {
+      throw new Error('Downloaded status media exceeds the safety limit');
+    }
+    const required = size + chunk.length;
+    if (required > buffer.length) {
+      const capacity = Math.min(maxBytes, Math.max(required, buffer.length * 2));
+      const expanded = Buffer.allocUnsafe(capacity);
+      buffer.copy(expanded, 0, 0, size);
+      buffer = expanded;
+    }
+    Buffer.from(chunk.buffer, chunk.byteOffset, chunk.byteLength).copy(buffer, size);
+    size = required;
+  }
+  if (!size) throw new Error('Unsupported or empty status media');
+  return buffer.subarray(0, size);
+}
+
 function timestampMs(item, now) {
   const raw = item?.messageTimestamp;
   let seconds;
@@ -86,6 +124,9 @@ export class StatusSaver {
     this.now = now;
     this.maxStatuses = maxStatuses;
     this.ttlMs = ttlMs;
+    if (!Number.isSafeInteger(maxMediaBytes) || maxMediaBytes < 1 || maxMediaBytes > MAX_MEDIA_BYTES) {
+      throw new Error('Invalid status media safety limit');
+    }
     this.maxMediaBytes = maxMediaBytes;
     this.selfJids = new Set(selfJids.map(canonicalJid).filter(Boolean));
     this.statuses = new Map();
@@ -181,12 +222,7 @@ export class StatusSaver {
           throw new Error('Declared status media size exceeds the safety limit');
         }
         const downloaded = await this.downloadMedia(entry.item);
-        const buffer = Buffer.isBuffer(downloaded)
-          ? downloaded
-          : downloaded instanceof Uint8Array ? Buffer.from(downloaded) : null;
-        if (!buffer?.length || buffer.length > this.maxMediaBytes) {
-          throw new Error('Unsupported or oversized status media');
-        }
+        const buffer = await boundedMediaBuffer(downloaded, this.maxMediaBytes);
         const content = sourceMedia;
         const payload = entry.type === 'image'
           ? { image: buffer, mimetype: content?.mimetype || 'image/jpeg', ...(entry.caption ? { caption: entry.caption } : {}) }
