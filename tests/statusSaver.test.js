@@ -140,3 +140,40 @@ test('status saver can bind its self-chat identity after the socket connects', a
   saver.setSelfJids(['254700000000:12@s.whatsapp.net']);
   assert.equal(saver.isSelfChat('254700000000@s.whatsapp.net'), true);
 });
+
+
+test('consumes streamed media incrementally and saves within the configured limit', async () => {
+  const { saver, sent } = makeSaver({
+    maxMediaBytes: 8,
+    downloadMedia: async () => (async function* () {
+      yield Buffer.from('1234');
+      yield new Uint8Array([53, 54, 55, 56]);
+    })()
+  });
+  saver.capture(status('streamed'));
+  const result = await saver.save('1', '254700000000@s.whatsapp.net');
+  assert.equal(result.saved, 1);
+  assert.deepEqual(sent[0][1].image, Buffer.from('12345678'));
+});
+
+test('aborts streamed media as soon as cumulative bytes exceed the limit', async () => {
+  let streamFinished = false;
+  const { saver, sent } = makeSaver({
+    maxMediaBytes: 4,
+    downloadMedia: async () => (async function* () {
+      yield Buffer.from('1234');
+      yield Buffer.from('5');
+      streamFinished = true;
+    })()
+  });
+  saver.capture(status('streamed-large'));
+  const result = await saver.save('1', '254700000000@s.whatsapp.net');
+  assert.equal(result.failed, 1);
+  assert.equal(streamFinished, false, 'stream consumption must stop at the first over-limit chunk');
+  assert.equal(sent.length, 0);
+});
+
+test('rejects invalid configured status media limits', () => {
+  assert.throws(() => makeSaver({ maxMediaBytes: 0 }), /Invalid status media safety limit/);
+  assert.throws(() => makeSaver({ maxMediaBytes: 64 * 1024 * 1024 + 1 }), /Invalid status media safety limit/);
+});
