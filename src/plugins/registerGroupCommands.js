@@ -328,9 +328,9 @@ export function registerGroupCommands(router, socket, { groupProtectionStore, se
       if (!['off', 'kick', 'warn', 'status'].includes(setting)) {
         throw new Error('Usage: .antilink kick|warn|off|status');
       }
-      if (setting !== 'status') {
-        await getGroupContext(socket, chatJid, senderJid);
-      }
+      // Reading protection state is restricted to the same verified group
+      // admins who are allowed to change it; otherwise warning metadata leaks.
+      await getGroupContext(socket, chatJid, senderJid);
       if (setting === 'status') {
         const policy = groupProtectionStore.get(sessionId, chatJid);
         const warningCount = Object.values(policy.warnings).reduce((total, count) => total + count, 0);
