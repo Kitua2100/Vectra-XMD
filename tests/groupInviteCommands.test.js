@@ -20,6 +20,7 @@ function makeHarness() {
   const invoke = async (name, args = '') => {
     await handlers.get(name)({
       chatJid: '123456789@g.us',
+      senderJid: '254700000000@s.whatsapp.net',
       args,
       reply: async message => replies.push(message)
     });

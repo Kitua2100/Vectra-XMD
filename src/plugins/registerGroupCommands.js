@@ -29,7 +29,7 @@ function isAdmin(participant) {
   return participant?.admin === 'admin' || participant?.admin === 'superadmin';
 }
 
-async function getGroupContext(socket, chatJid) {
+async function getGroupContext(socket, chatJid, senderJid) {
   if (typeof chatJid !== 'string' || !chatJid.endsWith('@g.us')) {
     throw new Error('Use this command inside a WhatsApp group.');
   }
@@ -38,6 +38,9 @@ async function getGroupContext(socket, chatJid) {
   const ownJids = [socket.user?.id, socket.user?.lid].map(canonicalJid).filter(Boolean);
   const bot = metadata.participants.find(item => ownJids.includes(canonicalJid(item.id)));
   if (!isAdmin(bot)) throw new Error('Vectra must be a group admin to use this command.');
+  const requesterJid = canonicalJid(senderJid);
+  const requester = requesterJid && metadata.participants.find(item => canonicalJid(item.id) === requesterJid);
+  if (!isAdmin(requester)) throw new Error('Only group admins can use this command.');
   return metadata;
 }
 
@@ -90,7 +93,7 @@ function formatDate(timestamp) {
 }
 
 export function registerGroupCommands(router, socket, { groupProtectionStore, sessionId } = {}) {
-  const groupInfo = async ({ chatJid, reply }) => {
+  const groupInfo = async ({ chatJid, senderJid, reply }) => {
     try {
       if (typeof chatJid !== 'string' || !chatJid.endsWith('@g.us')) throw new Error('Use .gpinfo inside a WhatsApp group.');
       const metadata = await socket.groupMetadata(chatJid);
@@ -106,9 +109,9 @@ export function registerGroupCommands(router, socket, { groupProtectionStore, se
   router.register('gpinfo', groupInfo);
   router.register('ginfo', groupInfo);
   router.register('groupinfo', groupInfo);
-  router.register('tagall', async ({ chatJid, args, message, reply }) => {
+  router.register('tagall', async ({ chatJid, senderJid, args, message, reply }) => {
     try {
-      const metadata = await getGroupContext(socket, chatJid);
+      const metadata = await getGroupContext(socket, chatJid, senderJid);
       const members = metadata.participants.slice(0, MAX_GROUP_MENTIONS);
       const mentions = members.map(item => item.id);
       const roster = members.map(item => `@${item.id.split('@')[0]}`).join('\\n');
@@ -120,9 +123,9 @@ export function registerGroupCommands(router, socket, { groupProtectionStore, se
     }
   });
 
-  router.register('hidetag', async ({ chatJid, args, message, reply }) => {
+  router.register('hidetag', async ({ chatJid, senderJid, args, message, reply }) => {
     try {
-      const metadata = await getGroupContext(socket, chatJid);
+      const metadata = await getGroupContext(socket, chatJid, senderJid);
       const mentions = metadata.participants.slice(0, MAX_GROUP_MENTIONS).map(item => item.id);
       const quotedText = getCommandBody(message);
       const note = args.trim() || quotedText.replace(/^\S+/, '').trim() || 'Attention everyone';
@@ -133,9 +136,9 @@ export function registerGroupCommands(router, socket, { groupProtectionStore, se
   });
 
   const registerParticipantAction = (name, action, verb) => {
-    router.register(name, async ({ chatJid, args, message, reply }) => {
+    router.register(name, async ({ chatJid, senderJid, args, message, reply }) => {
       try {
-        const metadata = await getGroupContext(socket, chatJid);
+        const metadata = await getGroupContext(socket, chatJid, senderJid);
         const targets = resolveTargets(args, message, metadata.participants);
         const ownJids = [socket.user?.id, socket.user?.lid].map(canonicalJid).filter(Boolean);
         if (action === 'demote' && targets.some(item => ownJids.includes(canonicalJid(item.id)))) {
@@ -169,9 +172,9 @@ export function registerGroupCommands(router, socket, { groupProtectionStore, se
   registerParticipantAction('kick', 'remove', 'Removal');
   registerParticipantAction('remove', 'remove', 'Removal');
   let lastInviteAt = 0;
-  const sendGroupLink = async ({ chatJid, reply }) => {
+  const sendGroupLink = async ({ chatJid, senderJid, reply }) => {
     try {
-      const metadata = await getGroupContext(socket, chatJid);
+      const metadata = await getGroupContext(socket, chatJid, senderJid);
       if (typeof socket.groupInviteCode !== 'function') throw new Error('WhatsApp invite links are unavailable.');
       const code = await socket.groupInviteCode(chatJid);
       if (typeof code !== 'string' || !/^[A-Za-z0-9_-]{8,64}$/.test(code)) throw new Error('WhatsApp returned an invalid group invite link.');
@@ -185,9 +188,9 @@ export function registerGroupCommands(router, socket, { groupProtectionStore, se
   router.register('linkgc', sendGroupLink);
   router.register('grouplink', sendGroupLink);
 
-  const sendInvite = async ({ chatJid, args, reply }, { allowGroupShare = false } = {}) => {
+  const sendInvite = async ({ chatJid, senderJid, args, reply }, { allowGroupShare = false } = {}) => {
     try {
-      const metadata = await getGroupContext(socket, chatJid);
+      const metadata = await getGroupContext(socket, chatJid, senderJid);
       const number = args.trim().replace(/^\+/, '');
       if (number && !/^[1-9]\d{7,14}$/.test(number)) {
         throw new Error('Usage: .invite [254712345678] (include country code, digits only).');
@@ -224,7 +227,7 @@ export function registerGroupCommands(router, socket, { groupProtectionStore, se
   router.register('invite', context => sendInvite(context, { allowGroupShare: true }));
   router.register('add', context => sendInvite(context));
 
-  router.register('join', async ({ chatJid, args, reply }) => {
+  router.register('join', async ({ chatJid, senderJid, args, reply }) => {
     try {
       const ownJids = [socket.user?.id, socket.user?.lid].map(canonicalJid).filter(Boolean);
       if (!ownJids.includes(canonicalJid(chatJid))) {
@@ -254,7 +257,7 @@ export function registerGroupCommands(router, socket, { groupProtectionStore, se
     } catch (error) {
       await reply(error.message || 'Unable to join the group. The invite may be invalid, expired, or revoked.');
     }
-  });
+  }, { ownerOnly: true });
 
   router.register('exit', async ({ chatJid, reply }) => {
     if (typeof chatJid !== 'string' || !chatJid.endsWith('@g.us')) {
@@ -272,11 +275,11 @@ export function registerGroupCommands(router, socket, { groupProtectionStore, se
     } catch (error) {
       await reply(error.message || 'Unable to leave this group.');
     }
-  });
+  }, { ownerOnly: true });
 
-  const revokeGroupLink = async ({ chatJid, reply }) => {
+  const revokeGroupLink = async ({ chatJid, senderJid, reply }) => {
     try {
-      await getGroupContext(socket, chatJid);
+      await getGroupContext(socket, chatJid, senderJid);
       if (typeof socket.groupRevokeInvite !== 'function') throw new Error('WhatsApp invite-link revocation is unavailable.');
       await socket.groupRevokeInvite(chatJid);
       await reply('The group invite link has been revoked. Use .linkgc to get the new link.');
@@ -287,9 +290,9 @@ export function registerGroupCommands(router, socket, { groupProtectionStore, se
   router.register('revoke', revokeGroupLink);
   router.register('revokelink', revokeGroupLink);
 
-  router.register('setdesc', async ({ chatJid, args, reply }) => {
+  router.register('setdesc', async ({ chatJid, senderJid, args, reply }) => {
     try {
-      await getGroupContext(socket, chatJid);
+      await getGroupContext(socket, chatJid, senderJid);
       const description = args.trim();
       if (!description) throw new Error('Usage: .setdesc your new group description');
       if (description.length > 512) throw new Error('Group description is too long (maximum 512 characters).');
@@ -300,9 +303,9 @@ export function registerGroupCommands(router, socket, { groupProtectionStore, se
     }
   });
 
-  router.register('setgroupname', async ({ chatJid, args, reply }) => {
+  router.register('setgroupname', async ({ chatJid, senderJid, args, reply }) => {
     try {
-      await getGroupContext(socket, chatJid);
+      await getGroupContext(socket, chatJid, senderJid);
       const subject = args.trim();
       if (!subject) throw new Error('Usage: .setgroupname your new group name');
       if (subject.length > 25) throw new Error('Group name is too long (maximum 25 characters).');
@@ -313,7 +316,7 @@ export function registerGroupCommands(router, socket, { groupProtectionStore, se
     }
   });
 
-  router.register('antilink', async ({ chatJid, args, reply }) => {
+  router.register('antilink', async ({ chatJid, senderJid, args, reply }) => {
     try {
       if (!groupProtectionStore || typeof sessionId !== 'string') {
         throw new Error('Anti-link protection storage is unavailable.');
@@ -325,9 +328,9 @@ export function registerGroupCommands(router, socket, { groupProtectionStore, se
       if (!['off', 'kick', 'warn', 'status'].includes(setting)) {
         throw new Error('Usage: .antilink kick|warn|off|status');
       }
-      if (setting === 'kick' || setting === 'warn') {
-        await getGroupContext(socket, chatJid);
-      }
+      // Reading protection state is restricted to the same verified group
+      // admins who are allowed to change it; otherwise warning metadata leaks.
+      await getGroupContext(socket, chatJid, senderJid);
       if (setting === 'status') {
         const policy = groupProtectionStore.get(sessionId, chatJid);
         const warningCount = Object.values(policy.warnings).reduce((total, count) => total + count, 0);
@@ -347,9 +350,9 @@ export function registerGroupCommands(router, socket, { groupProtectionStore, se
     }
   });
 
-  router.register('group', async ({ chatJid, args, reply }) => {
+  router.register('group', async ({ chatJid, senderJid, args, reply }) => {
     try {
-      await getGroupContext(socket, chatJid);
+      await getGroupContext(socket, chatJid, senderJid);
       const setting = args.trim().toLowerCase();
       if (!['open', 'close'].includes(setting)) {
         throw new Error('Usage: .group open|close (Vectra must be a group admin).');

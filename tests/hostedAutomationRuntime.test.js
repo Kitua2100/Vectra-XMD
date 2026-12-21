@@ -42,7 +42,7 @@ test('hosted automation applies typing, recording, reaction and online presence 
   assert.ok(sent.some(([, payload]) => payload.react?.text === '🤖'));
 });
 
-test('private mode blocks group commands and group automations; public mode keeps commands owner-only', async () => {
+test('private mode blocks group commands and group automations; public mode accepts commands from other group members', async () => {
   const ev = new EventEmitter();
   const sent = [];
   const presence = [];
@@ -77,7 +77,7 @@ test('private mode blocks group commands and group automations; public mode keep
   await emit({ remoteJid: groupJid, participant: ownJid, fromMe: true, id: 'public-group-command' }, '.ping');
   assert.match(sent.at(-1)[1].text, /Pong/);
   await emit({ remoteJid: groupJid, participant: '254700000001@s.whatsapp.net', fromMe: false, id: 'untrusted-group-message' }, '.ping');
-  assert.equal(sent.filter(([, payload]) => /Pong/.test(payload.text || '')).length, 1);
+  assert.equal(sent.filter(([, payload]) => /Pong/.test(payload.text || '')).length, 2);
   assert.ok(sent.some(([, payload]) => payload.react?.text === '🤖'));
 });
 
@@ -98,7 +98,7 @@ test('hosted anti-call rejects call offers only when enabled and detaches on clo
   ]);
   await flush();
   assert.deepEqual(rejected, [['call-1', '254700000001@s.whatsapp.net']]);
-  assert.match(sent[0][1].text, /Calls are not accepted/);
+  assert.equal(sent.length, 0, 'anti-call must not send an automatic chat message');
 
   ev.emit('connection.update', { connection: 'close' });
   assert.equal(ev.listenerCount('call'), 0);

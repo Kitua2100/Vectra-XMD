@@ -36,7 +36,7 @@ export function registerOwnerCommands(router, socket, { onPreferenceChange } = {
       return reply('Unable to save the owner contact. Your previous setting has been restored.');
     }
     return reply('Owner contact saved for this WhatsApp session.');
-  });
+  }, { ownerOnly: true });
 
   router.register('owner', async ({ chatJid, isGroup, message, reply }) => {
     if (!await privateChatOnly(isGroup, reply)) return;

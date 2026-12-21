@@ -1,9 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import LoginRateLimiter from '../src/core/LoginRateLimiter.js';
 import { createManagementApi, listenLocal } from '../src/api/createManagementApi.js';
 
 const TOKEN = 'a'.repeat(64);
-function setup() {
+function setup({ loginRateLimiter } = {}) {
   const calls = [];
   const authStore = {
     async login(id, pass) { if (id !== 'alice' || pass !== 'valid-password') throw new Error('bad'); return { token: TOKEN, userId: 'alice' }; },
@@ -18,10 +22,10 @@ function setup() {
     async disconnect() { return true; },
     async requestPairingCode(id, sid, phone) { calls.push(['pair', id, sid, phone]); return { code: 'private-code' }; }
   };
-  return { api: createManagementApi({ authStore, accessController }), calls };
+  return { api: createManagementApi({ authStore, accessController, loginRateLimiter }), calls };
 }
-async function withApi(fn) {
-  const { api, calls } = setup();
+async function withApi(fn, options = {}) {
+  const { api, calls } = setup(options);
   const addr = await listenLocal(api, { port: 0 });
   const base = `http://127.0.0.1:${addr.port}`;
   const request = (path, { method = 'GET', token, body, headers: extraHeaders = {} } = {}) => fetch(base + path, {
@@ -92,3 +96,24 @@ test('login throttling distinguishes client IPs forwarded by the trusted loopbac
   });
   assert.equal(otherClient.status, 200);
 }));
+
+test('management API keeps login throttling after an API process restart', async t => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'vectra-api-rate-limit-'));
+  t.after(() => fs.rm(directory, { recursive: true, force: true }));
+  const filePath = path.join(directory, 'private', 'login-attempts.json');
+  await withApi(async request => {
+    for (let i = 0; i < 5; i += 1) {
+      assert.equal((await request('/auth/login', {
+        method: 'POST',
+        body: { userId: 'alice', password: 'bad' }
+      })).status, 401);
+    }
+  }, { loginRateLimiter: new LoginRateLimiter({ filePath }) });
+
+  await withApi(async request => {
+    assert.equal((await request('/auth/login', {
+      method: 'POST',
+      body: { userId: 'alice', password: 'valid-password' }
+    })).status, 429);
+  }, { loginRateLimiter: new LoginRateLimiter({ filePath }) });
+});

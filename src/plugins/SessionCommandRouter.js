@@ -7,11 +7,13 @@ export class SessionCommandRouter {
     this.maxTextLength = maxTextLength;
     this.prefix = prefix;
     this.commands = new Map();
+    this.ownerOnly = new Set();
     this.enabled = new Map();
   }
-  register(name, handler) {
+  register(name, handler, { ownerOnly = false } = {}) {
     if (!/^[a-z][a-z0-9_-]{0,31}$/.test(name) || typeof handler !== 'function' || this.commands.has(name)) throw new Error('Invalid or duplicate command');
     this.commands.set(name, handler);
+    if (ownerOnly) this.ownerOnly.add(name);
   }
   setEnabled(principal, sessionId, name, enabled) {
     this.authorize(principal, sessionId);
@@ -38,6 +40,10 @@ export class SessionCommandRouter {
     const name = match[1].toLowerCase();
     const handler = this.commands.get(name);
     if (!handler || this.enabled.get(sessionId)?.get(name) === false) return false;
+    if (this.ownerOnly.has(name) && context.isOwner !== true) {
+      await reply('This command is reserved for the WhatsApp account owner.');
+      return true;
+    }
     await handler({ sessionId, principal, args: match[2] ?? '', reply, latencyMs, ...context });
     return true;
   }

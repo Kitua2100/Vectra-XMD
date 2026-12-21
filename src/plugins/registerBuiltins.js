@@ -36,6 +36,7 @@ export function registerBuiltins(router, { onPreferenceChange } = {}) {
     { title: 'SETTINGS', commands: ['mode', 'autoread', 'autostatus', 'alwaysonline', 'autotyping', 'autorecording', 'autoreact', 'anticall'] },
     { title: 'OWNER', commands: ['setowner', 'owner', 'report', 'bug', 'request'] },
     { title: 'UTILITIES', commands: ['calc', 'ebinary', 'dbinary', 'readqr', 'toqr'] },
+    { title: 'STATUS', commands: ['statuses', 'save', 'statusclear', 'statussettings'] },
     { title: 'GITHUB', commands: ['repoinfo', 'script', 'githubstalk'] }
   ];
   const smallCaps = value => value.replace(/[a-z]/g, character =>
@@ -131,7 +132,7 @@ Prefix: ${prefix()}`
       return reply('Unable to save the new prefix. Your previous prefix has been restored.');
     }
     return reply(`✅ Command prefix changed to: ${next}`);
-  });
+  }, { ownerOnly: true });
 
 
   const autoStatus = async ({ args, reply }) => {
@@ -168,10 +169,10 @@ Current auto-view status: ${config.AUTO_STATUS_SEEN ? 'ON' : 'OFF'}`);
     }
     return reply('Automatic message reading is now ' + (enabled ? 'ON' : 'OFF') + '.');
   };
-  router.register('autoread', autoRead);
-  router.register('autostatus', autoStatus);
-  router.register('autoview', autoStatus);
-  router.register('statusview', autoStatus);
+  router.register('autoread', autoRead, { ownerOnly: true });
+  router.register('autostatus', autoStatus, { ownerOnly: true });
+  router.register('autoview', autoStatus, { ownerOnly: true });
+  router.register('statusview', autoStatus, { ownerOnly: true });
 
 
   router.register('repo', async ({ reply }) => reply(

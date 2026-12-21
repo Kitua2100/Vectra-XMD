@@ -7,6 +7,9 @@ import { registerGitHubInformationCommands } from './registerGitHubInformationCo
 import { registerAutomationCommands } from './registerAutomationCommands.js';
 import { registerOwnerCommands } from './registerOwnerCommands.js';
 import { moderateGroupLink } from './groupLinkModeration.js';
+import { downloadMediaMessage } from '@whiskeysockets/baileys';
+import StatusSaver from './StatusSaver.js';
+import { registerStatusCommands } from './registerStatusCommands.js';
 
 const attachedHostedSockets = new WeakMap();
 
@@ -59,25 +62,25 @@ function canonicalUserJid(value) {
   return user + '@' + server;
 }
 
-// Commands are accepted only from messages sent by the linked account itself.
-// Private commands are restricted to self-chat. Group commands additionally
-// require Baileys' participant field to identify the linked account as sender.
-function getVerifiedCommandChat(key, socket) {
-  if (key?.fromMe !== true || typeof key.remoteJid !== 'string') return null;
+// Private mode accepts only the linked account owner's commands.
+// Public mode also accepts commands from the sender in direct chats and groups;
+// group-management handlers independently verify requester and bot admin roles.
+function getVerifiedCommandChat(key, socket, publicMode) {
+  if (typeof key?.remoteJid !== 'string') return null;
   const ownJids = [socket.user?.id, socket.user?.lid].map(canonicalUserJid).filter(Boolean);
   if (!ownJids.length) return null;
   const chat = key.remoteJid;
-  const canonicalChat = canonicalUserJid(chat);
-  if (canonicalChat && ownJids.includes(canonicalChat)) {
-    return { chatJid: chat, isGroup: false };
-  }
-  if (chat.endsWith('@g.us')) {
-    const participant = canonicalUserJid(key.participant);
-    if (participant && ownJids.includes(participant)) {
-      return { chatJid: chat, isGroup: true };
-    }
-  }
-  return null;
+  if (chat === 'status@broadcast' || chat.endsWith('@broadcast') || chat.endsWith('@newsletter')) return null;
+  const isGroup = chat.endsWith('@g.us');
+  const sender = key.fromMe === true
+    ? canonicalUserJid(socket.user?.id) || canonicalUserJid(socket.user?.lid)
+    : canonicalUserJid(isGroup ? key.participant : chat);
+  if (!sender) return null;
+  const isOwner = ownJids.includes(sender);
+  if (key.fromMe === true && !isOwner) return null;
+  if (!isOwner && publicMode !== true) return null;
+  if (!isGroup && key.fromMe === true && !ownJids.includes(canonicalUserJid(chat))) return null;
+  return { chatJid: chat, isGroup, senderJid: sender, isOwner };
 }
 
 function removeListener(ev, event, listener) {
@@ -100,6 +103,16 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
     : '';
   const viewedStatusIds = new Set();
   const viewedMessageIds = new Set();
+  const statusSaver = new StatusSaver({
+    selfJids: [socket.user?.id, socket.user?.lid],
+    downloadMedia: item => options.downloadStatusMedia
+      ? options.downloadStatusMedia(item)
+      : downloadMediaMessage(item, 'stream', {}, {
+        logger: console,
+        reuploadRequest: message => socket.updateMediaMessage(message)
+      }),
+    sendMessage: (...args) => socket.sendMessage(...args)
+  });
   const router = registerBuiltins(new SessionCommandRouter({
     authorize: (principal, id) => access.authorize(principal, id),
     prefix: () => config.PREFIX
@@ -112,12 +125,15 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
   registerGitHubInformationCommands(router, options.githubInformation);
   registerAutomationCommands(router, { onPreferenceChange: options.onPreferenceChange });
   registerOwnerCommands(router, socket, { onPreferenceChange: options.onPreferenceChange });
+  registerStatusCommands(router, statusSaver, { selfJids: [socket.user?.id, socket.user?.lid] });
 
   const onMessagesUpsert = async ({ type, messages = [] } = {}) => {
     if (type !== 'notify' || !Array.isArray(messages)) return;
+    statusSaver.setSelfJids([socket.user?.id, socket.user?.lid]);
     for (const item of messages) {
       // Status updates are handled only in this session's async config context.
       if (item?.key?.remoteJid === 'status@broadcast') {
+        statusSaver.capture(item);
         await config.runWithSessionConfig(sessionConfig, async () => {
           const statusId = (item.key.participant || 'status') + ':' + item.key.id;
           if (item.key.fromMe === true || config.AUTO_STATUS_SEEN !== true ||
@@ -199,14 +215,10 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
         });
       }
 
-      const context = getVerifiedCommandChat(item?.key, socket);
+      const publicMode = await config.runWithSessionConfig(sessionConfig, () => config.MODE === 'public');
+      const context = getVerifiedCommandChat(item?.key, socket, publicMode);
       if (!context) continue;
-      // In private mode, do not process commands in any group. In public mode,
-      // getVerifiedCommandChat still enforces that the linked account sent it.
-      if (context.isGroup) {
-        const publicMode = await config.runWithSessionConfig(sessionConfig, () => config.MODE === 'public');
-        if (!publicMode) continue;
-      }
+      if (context.isGroup && !publicMode) continue;
       const text = extractText(item.message);
       if (typeof text !== 'string') continue;
       try {
@@ -253,7 +265,7 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
         for (const call of calls) {
           if (call?.status !== 'offer' || typeof call.id !== 'string' || typeof call.from !== 'string') continue;
           await socket.rejectCall(call.id, call.from);
-          await socket.sendMessage(call.from, { text: 'Calls are not accepted by this WhatsApp account.' });
+          // Reject silently: do not send a follow-up WhatsApp message.
         }
       });
     } catch (error) {

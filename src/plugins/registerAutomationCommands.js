@@ -13,7 +13,7 @@ export function registerAutomationCommands(router, { onPreferenceChange } = {}) 
     const setting = args.trim().toLowerCase();
     if (!['private', 'public'].includes(setting)) {
       return reply('Usage: .mode private|public\nCurrent mode: ' + config.MODE.toUpperCase() +
-        '\nPrivate: ignores group commands and suppresses automatic group reactions/presence.\nPublic: permits owner-issued group commands and enabled group automations.');
+        '\nPrivate: accepts commands only from the linked account and suppresses group commands/automations.\nPublic: accepts commands from other users in direct chats and groups; group moderation still requires group-admin privileges.');
     }
     const previous = config.MODE;
     config.MODE = setting;
@@ -26,8 +26,8 @@ export function registerAutomationCommands(router, { onPreferenceChange } = {}) 
     return reply('Vectra mode is now ' + setting.toUpperCase() +
       (setting === 'private'
         ? '. Group commands and automatic group reactions/presence are disabled.'
-        : '. Owner-issued group commands and enabled group automations are allowed.'));
-  });
+        : '. Public users can issue permitted commands in direct chats and groups; group-management commands still require both the requester and Vectra to be group admins.'));
+  }, { ownerOnly: true });
 
   for (const [command, key, label] of CONTROLS) {
     router.register(command, async ({ args, reply }) => {
@@ -45,7 +45,7 @@ export function registerAutomationCommands(router, { onPreferenceChange } = {}) 
         return reply('Unable to save this setting. Your previous preference has been restored.');
       }
       return reply(label + ' is now ' + (enabled ? 'ON' : 'OFF') + '.');
-    });
+    }, { ownerOnly: true });
   }
   return router;
 }

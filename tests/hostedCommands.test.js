@@ -77,7 +77,7 @@ test('hosted commands reject incoming messages from other private chats', async 
     user: { id: '254700000000@s.whatsapp.net' },
     sendMessage: async (...args) => sent.push(args)
   };
-  attachHostedCommands({ authorize }, 'alice', socket);
+  attachHostedCommands({ authorize }, 'alice', socket, { MODE: 'private' });
   ev.emit('messages.upsert', {
     type: 'notify',
     messages: [{
@@ -89,6 +89,28 @@ test('hosted commands reject incoming messages from other private chats', async 
   assert.equal(sent.length, 0);
 });
 
+test('public mode accepts commands from another private chat but protects owner settings', async () => {
+  const ev = new EventEmitter();
+  const sent = [];
+  const socket = {
+    ev,
+    user: { id: '254700000000@s.whatsapp.net' },
+    sendMessage: async (...args) => sent.push(args)
+  };
+  attachHostedCommands({ authorize }, 'alice', socket, { MODE: 'public' });
+  ev.emit('messages.upsert', { type: 'notify', messages: [{
+    key: { remoteJid: '254700000001@s.whatsapp.net', fromMe: false, id: 'public-ping' },
+    message: { conversation: '.ping' }
+  }, {
+    key: { remoteJid: '254700000001@s.whatsapp.net', fromMe: false, id: 'public-mode' },
+    message: { conversation: '.mode private' }
+  }] });
+  await flush();
+  assert.equal(sent.length, 2);
+  assert.match(sent[0][1].text, /^Pong!/);
+  assert.match(sent[1][1].text, /reserved for the WhatsApp account owner/i);
+});
+
 test('hosted commands reject bot-originated messages to other chats and groups', async () => {
   const ev = new EventEmitter();
   const sent = [];
@@ -97,7 +119,7 @@ test('hosted commands reject bot-originated messages to other chats and groups',
     user: { id: '254700000000@s.whatsapp.net' },
     sendMessage: async (...args) => sent.push(args)
   };
-  attachHostedCommands({ authorize }, 'alice', socket);
+  attachHostedCommands({ authorize }, 'alice', socket, { MODE: 'private' });
   ev.emit('messages.upsert', {
     type: 'notify',
     messages: [{
@@ -175,6 +197,23 @@ test('hosted group commands require a verified self-authored group message', asy
   });
   ev.emit('messages.upsert', { type: 'notify', messages: [promote] });
   await flush();
+  assert.deepEqual(socket.lastParticipantUpdate, [groupJid, ['254700000002@s.whatsapp.net'], 'promote']);
+
+  const otherAdminMessage = {
+    key: { remoteJid: groupJid, participant: '254700000003@s.whatsapp.net', fromMe: false, id: 'public-gpinfo' },
+    message: { conversation: '.gpinfo' }
+  };
+  ev.emit('messages.upsert', { type: 'notify', messages: [otherAdminMessage] });
+  await flush();
+  assert.ok(sent.some(([, payload]) => /Vectra Test Group/.test(payload.text || '')));
+
+  const nonAdminKick = {
+    key: { remoteJid: groupJid, participant: '254700000002@s.whatsapp.net', fromMe: false, id: 'nonadmin-kick' },
+    message: { extendedTextMessage: { text: '.kick @254700000003', contextInfo: { mentionedJid: ['254700000003@s.whatsapp.net'] } } }
+  };
+  ev.emit('messages.upsert', { type: 'notify', messages: [nonAdminKick] });
+  await flush();
+  assert.match(sent.at(-1)[1].text, /Only group admins can use this command/i);
   assert.deepEqual(socket.lastParticipantUpdate, [groupJid, ['254700000002@s.whatsapp.net'], 'promote']);
 
   const tagall = groupMessage('tagall-1', '.tagall Meeting starts now');
@@ -273,4 +312,36 @@ test('hosted group invite commands require admin and send/revoke scoped invite l
   await emit('revoke-1', '.revoke');
   assert.equal(socket.revoked, true);
   assert.match(sent.at(-1)[1].text, /invite link has been revoked/i);
+});
+
+
+test('public-mode antilink status requires both requester and bot to be group admins', async () => {
+  const ev = new EventEmitter();
+  const sent = [];
+  const ownJid = '254700000000@s.whatsapp.net';
+  const groupJid = '120363000000000000@g.us';
+  let policyReads = 0;
+  const groupProtectionStore = {
+    get: () => { policyReads += 1; return { mode: 'warn', warnings: { '254700000001': 2 } }; },
+    setMode: async () => assert.fail('non-admin must not change anti-link settings')
+  };
+  const socket = {
+    ev,
+    user: { id: ownJid },
+    sendMessage: async (...args) => sent.push(args),
+    groupMetadata: async () => ({
+      participants: [
+        { id: ownJid, admin: 'admin' },
+        { id: '254700000001@s.whatsapp.net', admin: null }
+      ]
+    })
+  };
+  attachHostedCommands({ authorize }, 'alice', socket, { MODE: 'public' }, { groupProtectionStore });
+  ev.emit('messages.upsert', { type: 'notify', messages: [{
+    key: { remoteJid: groupJid, participant: '254700000001@s.whatsapp.net', fromMe: false, id: 'antilink-status-nonadmin' },
+    message: { conversation: '.antilink status' }
+  }] });
+  await flush();
+  assert.equal(policyReads, 0, 'private warning state must not be disclosed');
+  assert.match(sent.at(-1)[1].text, /Only group admins can use this command/i);
 });
