@@ -107,7 +107,7 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
     selfJids: [socket.user?.id, socket.user?.lid],
     downloadMedia: item => options.downloadStatusMedia
       ? options.downloadStatusMedia(item)
-      : downloadMediaMessage(item, 'buffer', {}, {
+      : downloadMediaMessage(item, 'stream', {}, {
         logger: console,
         reuploadRequest: message => socket.updateMediaMessage(message)
       }),
