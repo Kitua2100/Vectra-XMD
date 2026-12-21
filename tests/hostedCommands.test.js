@@ -313,3 +313,35 @@ test('hosted group invite commands require admin and send/revoke scoped invite l
   assert.equal(socket.revoked, true);
   assert.match(sent.at(-1)[1].text, /invite link has been revoked/i);
 });
+
+
+test('public-mode antilink status requires both requester and bot to be group admins', async () => {
+  const ev = new EventEmitter();
+  const sent = [];
+  const ownJid = '254700000000@s.whatsapp.net';
+  const groupJid = '120363000000000000@g.us';
+  let policyReads = 0;
+  const groupProtectionStore = {
+    get: () => { policyReads += 1; return { mode: 'warn', warnings: { '254700000001': 2 } }; },
+    setMode: async () => assert.fail('non-admin must not change anti-link settings')
+  };
+  const socket = {
+    ev,
+    user: { id: ownJid },
+    sendMessage: async (...args) => sent.push(args),
+    groupMetadata: async () => ({
+      participants: [
+        { id: ownJid, admin: 'admin' },
+        { id: '254700000001@s.whatsapp.net', admin: null }
+      ]
+    })
+  };
+  attachHostedCommands({ authorize }, 'alice', socket, { MODE: 'public' }, { groupProtectionStore });
+  ev.emit('messages.upsert', { type: 'notify', messages: [{
+    key: { remoteJid: groupJid, participant: '254700000001@s.whatsapp.net', fromMe: false, id: 'antilink-status-nonadmin' },
+    message: { conversation: '.antilink status' }
+  }] });
+  await flush();
+  assert.equal(policyReads, 0, 'private warning state must not be disclosed');
+  assert.match(sent.at(-1)[1].text, /Only group admins can use this command/i);
+});
