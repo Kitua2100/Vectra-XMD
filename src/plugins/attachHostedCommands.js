@@ -209,7 +209,7 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
 
       if (item?.key?.fromMe !== true &&
           typeof item?.key?.remoteJid === 'string' &&
-          item.key.remoteJid !== 'status@broadcast') {') + 'save
+          item.key.remoteJid !== 'status@broadcast') {
         await config.runWithSessionConfig(sessionConfig, async () => {
           const chatJid = item.key.remoteJid;
           const isGroup = chatJid.endsWith('@g.us');
