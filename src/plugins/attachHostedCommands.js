@@ -172,10 +172,42 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
       if (item?.key?.fromMe === true &&
           typeof item?.key?.remoteJid === 'string' &&
           !item.key.remoteJid.endsWith('@g.us')) {
-        const text = extractText(item.message).trim();
+        const text = extractText(item.message).trim().toLowerCase();
         const statusReply = getStatusReplyContext(item.message);
-        const saveCommand = typeof config.PREFIX === 'string'
-          ? new RegExp('^' + config.PREFIX.replace(/[.*+?^${}()|[\]\\]/g, '\\      if (item?.key?.fromMe !== true &&
+        if (statusReply && text === String(config.PREFIX).toLowerCase() + 'save') {
+          try {
+            // Best-effort revoke: WhatsApp has already transmitted the reply
+            // before the bot receives this event, so deletion cannot be guaranteed.
+            await socket.sendMessage(item.key.remoteJid, { delete: item.key });
+          } catch (error) {
+            console.error('Status save command revoke failed:', error?.message || 'unknown error');
+          }
+
+          const ownJid = canonicalUserJid(socket.user?.id) || canonicalUserJid(socket.user?.lid);
+          const match = statusSaver.list().find(entry =>
+            entry.item?.key?.id === statusReply.statusId &&
+            (!statusReply.participant ||
+              canonicalUserJid(entry.item?.key?.participant) === statusReply.participant)
+          );
+          if (!ownJid) {
+            console.error('Status save reply skipped: linked self-chat identity unavailable');
+          } else if (!match) {
+            await socket.sendMessage(ownJid, {
+              text: 'That status is not available in this session cache. It may have expired or not been received by the bot.'
+            });
+          } else {
+            const index = statusSaver.list().findIndex(entry => entry.id === match.id);
+            const result = await statusSaver.save(String(index + 1), ownJid);
+            const summary = result.saved
+              ? 'Status media saved to this account’s self-chat.'
+              : 'Could not save that status media. It may have expired or be unavailable.';
+            await socket.sendMessage(ownJid, { text: summary });
+          }
+          continue;
+        }
+      }
+
+      if (item?.key?.fromMe !== true &&
           typeof item?.key?.remoteJid === 'string' &&
           item.key.remoteJid !== 'status@broadcast') {') + 'save
         await config.runWithSessionConfig(sessionConfig, async () => {
