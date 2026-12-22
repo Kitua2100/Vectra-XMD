@@ -74,6 +74,50 @@ test('commands sent as replies to another person status are ignored, not forward
   assert.equal(session.downloads.length, 0);
 });
 
+test('replying .save to a cached status revokes the command and saves media only to self-chat', async () => {
+  const session = setup();
+  const statusOwner = '254700000099@s.whatsapp.net';
+  const statusItem = {
+    key: {
+      remoteJid: 'status@broadcast',
+      participant: statusOwner,
+      fromMe: false,
+      id: 'reply-target-status'
+    },
+    messageTimestamp: Math.floor(Date.now() / 1000),
+    message: { imageMessage: { mimetype: 'image/jpeg', caption: 'Reply target' } }
+  };
+  session.ev.emit('messages.upsert', { type: 'notify', messages: [statusItem] });
+  await flush();
+
+  const command = {
+    key: { remoteJid: statusOwner, fromMe: true, id: 'outgoing-save-reply' },
+    message: {
+      extendedTextMessage: {
+        text: '.save',
+        contextInfo: {
+          stanzaId: 'reply-target-status',
+          participant: statusOwner,
+          quotedMessage: { imageMessage: { caption: 'Reply target' } }
+        }
+      }
+    }
+  };
+  session.ev.emit('messages.upsert', { type: 'notify', messages: [command] });
+  await flush();
+
+  assert.equal(session.downloads.length, 1, 'the referenced status media should be downloaded');
+  const revoke = session.sent.find(([jid, payload]) => jid === statusOwner && payload.delete);
+  assert.ok(revoke, 'the outgoing .save reply should be revoked best-effort');
+  assert.equal(revoke[1].delete.id, 'outgoing-save-reply');
+  const media = session.sent.find(([jid, payload]) => jid === session.ownJid && payload.image);
+  assert.ok(media, 'saved media must be delivered to the linked account self-chat');
+  assert.deepEqual(media[1].image, Buffer.from('downloaded-reply-target-status'));
+  assert.ok(session.sent.every(([jid, payload]) =>
+    jid !== statusOwner || Boolean(payload.delete)
+  ), 'no .save text or media may be sent to the status owner');
+});
+
 test('own statuses are included in the manual status list', async () => {
   const session = setup();
   session.ev.emit('messages.upsert', { type: 'notify', messages: [{

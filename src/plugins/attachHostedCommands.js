@@ -83,6 +83,18 @@ function getVerifiedCommandChat(key, socket, publicMode) {
   return { chatJid: chat, isGroup, senderJid: sender, isOwner };
 }
 
+
+function getStatusReplyContext(message) {
+  const content = unwrapMessage(message);
+  const contextInfo = content.extendedTextMessage?.contextInfo
+    ?? content.imageMessage?.contextInfo
+    ?? content.videoMessage?.contextInfo
+    ?? content.documentMessage?.contextInfo;
+  const statusId = contextInfo?.stanzaId;
+  if (typeof statusId !== 'string' || !statusId) return null;
+  return { statusId, participant: canonicalUserJid(contextInfo?.participant) };
+}
+
 function removeListener(ev, event, listener) {
   if (typeof ev.off === 'function') ev.off(event, listener);
   else ev.removeListener?.(event, listener);
@@ -151,6 +163,46 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
           }
         });
         continue;
+      }
+
+      // WhatsApp transmits a status reply before Baileys reports it here.
+      // Revoke the outgoing command immediately, then save the referenced
+      // cached status only to this linked account's self-chat.
+      if (item?.key?.fromMe === true &&
+          typeof item?.key?.remoteJid === 'string' &&
+          !item.key.remoteJid.endsWith('@g.us')) {
+        const text = extractText(item.message).trim().toLowerCase();
+        const statusReply = getStatusReplyContext(item.message);
+        if (statusReply && text === String(config.PREFIX).toLowerCase() + 'save') {
+          try {
+            await socket.sendMessage(item.key.remoteJid, { delete: item.key });
+          } catch (error) {
+            console.error('Status save command revoke failed:', error?.message || 'unknown error');
+          }
+          const ownJid = canonicalUserJid(socket.user?.id) || canonicalUserJid(socket.user?.lid);
+          const entries = statusSaver.list();
+          const match = entries.find(entry =>
+            entry.item?.key?.id === statusReply.statusId &&
+            (!statusReply.participant ||
+              canonicalUserJid(entry.item?.key?.participant) === statusReply.participant)
+          );
+          if (!ownJid) {
+            console.error('Status save reply skipped: linked self-chat identity unavailable');
+          } else if (!match) {
+            await socket.sendMessage(ownJid, {
+              text: 'That status is not available in this session cache. It may have expired or not been received by the bot.'
+            });
+          } else {
+            const index = entries.findIndex(entry => entry.id === match.id);
+            const result = await statusSaver.save(String(index + 1), ownJid);
+            await socket.sendMessage(ownJid, {
+              text: result.saved
+                ? 'Status media saved to this account’s self-chat.'
+                : 'Could not save that status media. It may have expired or be unavailable.'
+            });
+          }
+          continue;
+        }
       }
 
       if (item?.key?.fromMe !== true &&
