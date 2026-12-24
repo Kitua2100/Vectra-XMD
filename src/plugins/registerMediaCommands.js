@@ -159,7 +159,7 @@ async function processMedia(buffer, type, args) {
 }
 
 export function layoutStickerText(value) {
-  const words = value.split(/\\s+/);
+  const words = value.split(/\s+/);
   const lines = [];
   let line = '';
   for (const word of words) {
@@ -190,7 +190,7 @@ async function makeTextSticker(text, animated = false) {
     .replace(/%/g, '%%')
     .replace(/^@/, '\\@');
   const layout = layoutStickerText(value);
-  const renderedText = layout.lines.join('\\n');
+  const renderedText = layout.lines.join('\n');
   return withWorkspace(async directory => {
     const png = path.join(directory, 'text.png');
     await run('convert', [
