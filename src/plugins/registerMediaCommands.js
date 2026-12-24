@@ -131,7 +131,7 @@ async function processMedia(buffer, type, args) {
         '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '28', '-c:a', 'aac', '-movflags', '+faststart', output + '.mp4'];
       resultType = 'video';
     } else if (type === 'reverse') {
-      commandArgs = ['-y', '-i', input, '-t', String(MAX_DURATION_SECONDS), '-vf', 'reverse',
+      commandArgs = ['-y', '-i', input, '-t', String(MAX_DURATION_SECONDS), '-vf', 'reverse', '-af', 'areverse',
         '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '28', '-c:a', 'aac', output + '.mp4'];
       resultType = 'video';
     } else if (type === 'compress') {
@@ -154,22 +154,29 @@ async function processMedia(buffer, type, args) {
 }
 
 async function makeTextSticker(text, animated = false) {
-  const value = safeText(text);
+  const value = safeText(text)
+    .replace(/%/g, '%%')
+    .replace(/^@/, '\\@');
   return withWorkspace(async directory => {
-    const svg = path.join(directory, 'text.svg');
     const png = path.join(directory, 'text.png');
-    const escaped = value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
-    await writeFile(svg, '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><text x="256" y="256" text-anchor="middle" dominant-baseline="middle" font-family="DejaVu Sans" font-size="64" font-weight="bold" fill="white" stroke="#222" stroke-width="4" paint-order="stroke">' + escaped + '</text></svg>', { mode: 0o600 });
-    await run('convert', [svg, png]);
+    await run('convert', [
+      '-size', '512x512', 'xc:none',
+      '-font', 'DejaVu-Sans',
+      '-pointsize', '54',
+      '-gravity', 'center',
+      '-fill', 'white',
+      '-stroke', '#222',
+      '-strokewidth', '3',
+      '-annotate', '+0+0', value,
+      png
+    ]);
     const output = path.join(directory, 'sticker.webp');
     if (animated) {
-      const frames = [];
       for (let i = 0; i < 8; i += 1) {
         const frame = path.join(directory, 'frame-' + i + '.png');
         await run('convert', [png, '-rotate', String((i % 2 ? 1 : -1) * (i + 1)), frame]);
-        frames.push(frame);
       }
-      await run('ffmpeg', ['-y', '-framerate', '8', '-i', path.join(directory, 'frame-%d.png'),
+      await run('ffmpeg', ['-y', '-framerate', '8', '-start_number', '0', '-i', path.join(directory, 'frame-%d.png'),
         '-loop', '0', '-vcodec', 'libwebp', '-lossless', '0', '-q:v', '70', output]);
     } else {
       await run('ffmpeg', ['-y', '-i', png, '-vcodec', 'libwebp', '-lossless', '0', '-q:v', '75', output]);
