@@ -107,7 +107,7 @@ async function processMedia(buffer, type, args) {
     if (type === 'sticker') {
       commandArgs = ['-y', '-i', input, '-t', '8', '-vf',
         "scale=512:512:force_original_aspect_ratio=decrease,fps=15,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000,format=yuva420p",
-        '-an', '-vcodec', 'libwebp', '-loop', '0', '-q:v', '70', '-preset', 'picture', output];
+        '-an', '-vcodec', 'libwebp', '-loop', '0', '-q:v', '70', '-preset', 'picture', output + '.webp'];
       resultType = 'sticker';
     } else if (type === 'toimg') {
       commandArgs = ['-y', '-i', input, '-frames:v', '1', output + '.png'];
@@ -125,25 +125,26 @@ async function processMedia(buffer, type, args) {
       const start = parseTime(startText || '');
       const end = parseTime(endText || '');
       if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start || end - start > MAX_DURATION_SECONDS) {
-        throw new Error('Usage: .trim <start> <end> (seconds or HH:MM:SS; maximum 3 minutes).');
+        throw new Error('Usage: .trim <start> <end> (seconds or MM:SS; maximum 3 minutes).');
       }
       commandArgs = ['-y', '-ss', String(start), '-i', input, '-t', String(end - start),
         '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '28', '-c:a', 'aac', '-movflags', '+faststart', output + '.mp4'];
       resultType = 'video';
     } else if (type === 'reverse') {
-      commandArgs = ['-y', '-i', input, '-t', String(MAX_DURATION_SECONDS), '-vf', 'reverse', '-af', 'areverse',
+      commandArgs = ['-y', '-i', input, '-t', String(MAX_DURATION_SECONDS), '-vf', 'reverse',
         '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '28', '-c:a', 'aac', output + '.mp4'];
       resultType = 'video';
     } else if (type === 'compress') {
       commandArgs = ['-y', '-i', input, '-t', String(MAX_DURATION_SECONDS), '-vf',
-        'scale=min(960\,iw):-2', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '32',
+        'scale=min(960\\,iw):-2', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '32',
         '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', output + '.mp4'];
       resultType = 'video';
     } else {
       throw new Error('Unsupported media operation.');
     }
     await run('ffmpeg', commandArgs);
-    const extension = type === 'toimg' ? '.png'
+    const extension = type === 'sticker' ? '.webp'
+      : type === 'toimg' ? '.png'
       : type === 'mp3' ? '.mp3'
       : type === 'mp4' || type === 'trim' || type === 'cut' || type === 'reverse' || type === 'compress' ? '.mp4' : '';
     const result = await readFile(output + extension || output);
