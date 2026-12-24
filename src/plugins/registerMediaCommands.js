@@ -177,7 +177,7 @@ async function makeTextSticker(text, animated = false) {
         await run('convert', [png, '-rotate', String((i % 2 ? 1 : -1) * (i + 1)), frame]);
       }
       await run('ffmpeg', ['-y', '-framerate', '8', '-start_number', '0', '-i', path.join(directory, 'frame-%d.png'),
-        '-loop', '0', '-vcodec', 'libwebp', '-lossless', '0', '-q:v', '70', output]);
+        '-loop', '0', '-c:v', 'libwebp_anim', '-lossless', '0', '-q:v', '70', output]);
     } else {
       await run('ffmpeg', ['-y', '-i', png, '-vcodec', 'libwebp', '-lossless', '0', '-q:v', '75', output]);
     }
