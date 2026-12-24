@@ -174,7 +174,7 @@ async function makeTextSticker(text, animated = false) {
     if (animated) {
       for (let i = 0; i < 8; i += 1) {
         const frame = path.join(directory, 'frame-' + i + '.png');
-        await run('convert', [png, '-rotate', String((i % 2 ? 1 : -1) * (i + 1)), frame]);
+        await run('convert', [png, '-background', 'none', '-rotate', String((i % 2 ? 1 : -1) * (i + 1)), '-gravity', 'center', '-crop', '512x512+0+0', '+repage', frame]);
       }
       await run('ffmpeg', ['-y', '-framerate', '8', '-start_number', '0', '-i', path.join(directory, 'frame-%d.png'),
         '-loop', '0', '-c:v', 'libwebp_anim', '-lossless', '0', '-q:v', '70', output]);
