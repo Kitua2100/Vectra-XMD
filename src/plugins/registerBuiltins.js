@@ -36,6 +36,7 @@ export function registerBuiltins(router, { onPreferenceChange } = {}) {
     { title: 'SETTINGS', commands: ['mode', 'autoread', 'autostatus', 'alwaysonline', 'autotyping', 'autorecording', 'autoreact', 'anticall'] },
     { title: 'OWNER', commands: ['setowner', 'owner', 'report', 'bug', 'request'] },
     { title: 'UTILITIES', commands: ['calc', 'ebinary', 'dbinary', 'readqr', 'toqr'] },
+    { title: 'MEDIA', commands: ['sticker', 'take', 'toimg', 'emoji', 'ttp', 'attp', 'mp3', 'mp4', 'trim', 'cut', 'reverse', 'compress'] },
     { title: 'STATUS', commands: ['statuses', 'save', 'statusclear', 'statussettings'] },
     { title: 'GITHUB', commands: ['repoinfo', 'script', 'githubstalk'] }
   ];
