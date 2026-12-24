@@ -3,6 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { downloadMediaMessage } from '@whiskeysockets/baileys';
+import webp from 'node-webpmux';
 
 const MAX_INPUT_BYTES = 32 * 1024 * 1024;
 const MAX_OUTPUT_BYTES = 48 * 1024 * 1024;
@@ -201,7 +202,7 @@ export function registerMediaCommands(router, socket, {
       const accepted = command === 'toimg' ? ['sticker']
         : command === 'mp3' ? ['video', 'audio']
         : command === 'sticker' ? ['image', 'video']
-        : ['video', 'audio'];
+        : ['video'];
       const { buffer } = await getMedia(message, chatJid, accepted);
       const result = await processMedia(buffer, command, args);
       const payload = result.type === 'sticker' ? { sticker: result.buffer }
@@ -223,7 +224,28 @@ export function registerMediaCommands(router, socket, {
     if (!match) return reply('Usage: ' + prefix() + 'take <pack-name> <author>');
     try {
       const { buffer } = await getMedia(message, chatJid, ['sticker']);
-      await reply('Sticker pack metadata editing is not available yet; this command is reserved for the next media-tool update.');
+      const directory = await mkdtemp(path.join(tmpdir(), 'vectra-take-'));
+      try {
+        const input = path.join(directory, 'input.webp');
+        const output = path.join(directory, 'output.webp');
+        await writeFile(input, buffer, { mode: 0o600 });
+        const image = new webp.Image();
+        await image.load(input);
+        const metadata = {
+          'sticker-pack-id': 'vectra-xmd',
+          'sticker-pack-name': match[1],
+          'sticker-pack-publisher': match[2] || 'Vectra-XMD',
+          emojis: ['']
+        };
+        const json = Buffer.from(JSON.stringify(metadata), 'utf8');
+        const header = Buffer.from([0x49,0x49,0x2a,0x00,0x08,0x00,0x00,0x00,0x01,0x00,0x41,0x57,0x07,0x00,0x00,0x00,0x00,0x00,0x16,0x00,0x00,0x00]);
+        const exif = Buffer.concat([header, json]);
+        exif.writeUIntLE(json.length, 14, 4);
+        image.exif = exif;
+        await image.save(output);
+        const updated = await readFile(output);
+        await socket.sendMessage(chatJid, { sticker: updated }, { quoted: message });
+      } finally { await rm(directory, { recursive: true, force: true }); }
     } catch (error) { await reply(error.message || 'Unable to process this sticker.'); }
   });
 
