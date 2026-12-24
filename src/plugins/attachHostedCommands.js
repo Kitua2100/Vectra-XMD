@@ -3,6 +3,7 @@ import SessionCommandRouter from './SessionCommandRouter.js';
 import { registerBuiltins } from './registerBuiltins.js';
 import { registerGroupCommands } from './registerGroupCommands.js';
 import { registerUtilityCommands } from './registerUtilityCommands.js';
+import { registerMediaCommands } from './registerMediaCommands.js';
 import { registerGitHubInformationCommands } from './registerGitHubInformationCommands.js';
 import { registerAutomationCommands } from './registerAutomationCommands.js';
 import { registerOwnerCommands } from './registerOwnerCommands.js';
@@ -122,6 +123,7 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
     sessionId
   });
   registerUtilityCommands(router, socket);
+  registerMediaCommands(router, socket);
   registerGitHubInformationCommands(router, options.githubInformation);
   registerAutomationCommands(router, { onPreferenceChange: options.onPreferenceChange });
   registerOwnerCommands(router, socket, { onPreferenceChange: options.onPreferenceChange });
