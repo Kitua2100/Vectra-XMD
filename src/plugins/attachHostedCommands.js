@@ -10,6 +10,8 @@ import { moderateGroupLink } from './groupLinkModeration.js';
 import { downloadMediaMessage } from '@whiskeysockets/baileys';
 import StatusSaver from './StatusSaver.js';
 import { registerStatusCommands } from './registerStatusCommands.js';
+import { registerMusicCommands } from './registerMusicCommands.js';
+import MusicSearchService from './music/MusicSearchService.js';
 
 const attachedHostedSockets = new WeakMap();
 
@@ -126,6 +128,7 @@ export function attachHostedCommands(access, sessionId, socket, sessionOverrides
   registerAutomationCommands(router, { onPreferenceChange: options.onPreferenceChange });
   registerOwnerCommands(router, socket, { onPreferenceChange: options.onPreferenceChange });
   registerStatusCommands(router, statusSaver, { selfJids: [socket.user?.id, socket.user?.lid] });
+  registerMusicCommands(router, options.musicSearch ?? new MusicSearchService());
 
   const onMessagesUpsert = async ({ type, messages = [] } = {}) => {
     if (type !== 'notify' || !Array.isArray(messages)) return;
