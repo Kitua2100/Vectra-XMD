@@ -158,7 +158,7 @@ async function processMedia(buffer, type, args) {
   });
 }
 
-function layoutStickerText(value) {
+export function layoutStickerText(value) {
   const words = value.split(/\\s+/);
   const lines = [];
   let line = '';
