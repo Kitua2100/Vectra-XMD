@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SessionCommandRouter } from '../src/plugins/SessionCommandRouter.js';
-import { registerMediaCommands, mediaType, parseTime, safeText } from '../src/plugins/registerMediaCommands.js';
+import { registerMediaCommands, mediaType, parseTime, safeText, layoutStickerText } from '../src/plugins/registerMediaCommands.js';
 
 const authorize = (principal, sessionId) => {
   if (principal !== sessionId) throw new Error('Access denied');
@@ -36,6 +36,16 @@ test('text sticker input is bounded and rejects control characters', () => {
   assert.throws(() => safeText(''), /1–80/);
   assert.throws(() => safeText('x'.repeat(81)), /1–80/);
   assert.throws(() => safeText('hello\nworld'), /1–80/);
+});
+
+
+test('text sticker layout uses large type for short text and fits long text', () => {
+  const short = layoutStickerText('HELLO');
+  const long = layoutStickerText('THIS IS A MUCH LONGER TEXT THAT MUST FIT INSIDE THE WHATSAPP STICKER CANVAS');
+  assert.ok(short.pointSize > 70, 'short wording should use large text');
+  assert.ok(long.pointSize >= 36 && long.pointSize < short.pointSize, 'long wording should scale down safely');
+  assert.ok(long.lines.length > 1, 'long wording should wrap onto multiple lines');
+  assert.ok(long.lines.every(line => line.length <= 12), 'wrapped lines should stay within the layout width');
 });
 
 test('media commands give a clear reply when no supported media is attached or quoted', async () => {
