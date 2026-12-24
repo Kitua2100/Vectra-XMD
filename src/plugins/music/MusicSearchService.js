@@ -7,6 +7,9 @@ function cleanText(value, max = 160) {
 }
 
 function validateQuery(value) {
+  if (typeof value !== 'string' || value.trim().length > MAX_QUERY_LENGTH) {
+    throw new Error('Search query is too long (maximum 120 characters).');
+  }
   const query = cleanText(value, MAX_QUERY_LENGTH);
   if (query.length < 2) throw new Error('Enter at least two characters to search for a song.');
   return query;
