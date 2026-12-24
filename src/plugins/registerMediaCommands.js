@@ -158,21 +158,51 @@ async function processMedia(buffer, type, args) {
   });
 }
 
+export function layoutStickerText(value) {
+  const words = value.split(/\s+/);
+  const lines = [];
+  let line = '';
+  for (const word of words) {
+    // Split unusually long words so they cannot run beyond the sticker canvas.
+    const chunks = word.match(/.{1,12}/gu) || [word];
+    for (const chunk of chunks) {
+      const candidate = line ? line + ' ' + chunk : chunk;
+      if (candidate.length > 12 && line) {
+        lines.push(line);
+        line = chunk;
+      } else {
+        line = candidate;
+      }
+    }
+  }
+  if (line) lines.push(line);
+  const longestLine = Math.max(...lines.map(item => item.length));
+  const pointSize = Math.max(36, Math.min(
+    104,
+    Math.floor(420 / (lines.length * 1.18)),
+    Math.floor(460 / (longestLine * 0.62))
+  ));
+  return { lines, pointSize };
+}
+
 async function makeTextSticker(text, animated = false) {
   const value = safeText(text)
     .replace(/%/g, '%%')
     .replace(/^@/, '\\@');
+  const layout = layoutStickerText(value);
+  const renderedText = layout.lines.join('\n');
   return withWorkspace(async directory => {
     const png = path.join(directory, 'text.png');
     await run('convert', [
       '-size', '512x512', 'xc:none',
       '-font', 'DejaVu-Sans',
-      '-pointsize', '54',
+      '-pointsize', String(layout.pointSize),
       '-gravity', 'center',
       '-fill', 'white',
       '-stroke', '#222',
-      '-strokewidth', '3',
-      '-annotate', '+0+0', value,
+      '-strokewidth', '4',
+      '-interline-spacing', '2',
+      '-annotate', '+0+0', renderedText,
       png
     ]);
     const output = path.join(directory, 'sticker.webp');
