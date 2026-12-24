@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { downloadMediaMessage } from '@whiskeysockets/baileys';
@@ -88,8 +88,14 @@ async function run(command, args, { timeoutMs = 45_000 } = {}) {
   });
 }
 
-async function withWorkspace(callback) {
-  const directory = await mkdtemp(path.join(tmpdir(), 'vectra-media-'));
+async function withWorkspace(callback, prefix = 'vectra-media-') {
+  // Prefer Vectra's writable private data volume over the OS temp directory.
+  // Hardened systemd/container profiles may mount /tmp read-only.
+  const base = process.env.VECTRA_MEDIA_TMPDIR
+    || process.env.VECTRA_PRIVATE_DIR
+    || path.resolve('private');
+  await mkdir(base, { recursive: true, mode: 0o700 });
+  const directory = await mkdtemp(path.join(base, '.' + prefix));
   try { return await callback(directory); }
   finally { await rm(directory, { recursive: true, force: true }); }
 }
@@ -232,8 +238,7 @@ export function registerMediaCommands(router, socket, {
     if (!match) return reply('Usage: ' + prefix() + 'take <pack-name> <author>');
     try {
       const { buffer } = await getMedia(message, chatJid, ['sticker']);
-      const directory = await mkdtemp(path.join(tmpdir(), 'vectra-take-'));
-      try {
+      await withWorkspace(async directory => {
         const input = path.join(directory, 'input.webp');
         const output = path.join(directory, 'output.webp');
         await writeFile(input, buffer, { mode: 0o600 });
@@ -253,7 +258,7 @@ export function registerMediaCommands(router, socket, {
         await image.save(output);
         const updated = await readFile(output);
         await socket.sendMessage(chatJid, { sticker: updated }, { quoted: message });
-      } finally { await rm(directory, { recursive: true, force: true }); }
+      }, 'vectra-take-');
     } catch (error) { await reply(error.message || 'Unable to process this sticker.'); }
   });
 
