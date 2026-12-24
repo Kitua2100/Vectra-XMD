@@ -262,4 +262,4 @@ export function registerMediaCommands(router, socket, {
   return router;
 }
 
-export { mediaType, parseTime, safeText };
+export { mediaType, parseTime, safeText, processMedia, makeTextSticker };
